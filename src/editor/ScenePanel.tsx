@@ -46,7 +46,7 @@ export function ScenePanel() {
             <span key={i} className="chip" style={{ ['--bg' as string]: 'var(--papel)' }}>{l.label} → {nameOf(l.to)}</span>
           ))}
           {outs.length === 0 && (
-            <span className="hint">Nenhuma ainda. Em breve: arraste o círculo → de uma cena até outra, ou use “Ir para” nos comandos.</span>
+            <span className="hint">Nenhuma ainda. Arraste o círculo → de uma cena até outra no mapa.</span>
           )}
         </div>
       </div>
