@@ -37,21 +37,31 @@ export function sceneLinks(p: Project): SceneLink[] {
   return out;
 }
 
-/** Procura um lugar livre perto de (cx, cy), em espiral, sem encostar em outras cenas. */
-export function freeSpot(scenes: Scene[], cx: number, cy: number): { x: number; y: number } {
-  const gapX = NODE_W + 30, gapY = NODE_H + 30;
+/** Caixa ocupada no mapa: [x, y, largura, altura]. */
+export type Rect = [number, number, number, number];
+
+/**
+ * Procura, em espiral a partir de (cx, cy), um lugar para uma caixa w x h
+ * que não encoste em nenhuma das caixas ocupadas (com 30 px de folga).
+ */
+export function freeSpotFor(taken: Rect[], w: number, h: number, cx: number, cy: number): { x: number; y: number } {
+  const gap = 30, stepX = w + gap, stepY = h + gap;
   const free = (x: number, y: number) =>
-    scenes.every((s) => Math.abs(s.x - x) >= gapX || Math.abs(s.y - y) >= gapY);
-  const x0 = Math.round(cx - NODE_W / 2), y0 = Math.round(cy - NODE_H / 2);
+    taken.every(([tx, ty, tw, th]) => x + w + gap <= tx || tx + tw + gap <= x || y + h + gap <= ty || ty + th + gap <= y);
+  const x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
   for (let ring = 0; ring < 40; ring++)
     for (let dx = -ring; dx <= ring; dx++)
       for (let dy = -ring; dy <= ring; dy++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
-        const x = x0 + dx * gapX, y = y0 + dy * gapY;
+        const x = x0 + dx * stepX, y = y0 + dy * stepY;
         if (free(x, y)) return { x, y };
       }
   return { x: x0, y: y0 };
 }
+
+/** Lugar livre para uma cena nova, longe das outras cenas. */
+export const freeSpot = (scenes: Scene[], cx: number, cy: number) =>
+  freeSpotFor(scenes.map((s): Rect => [s.x, s.y, NODE_W, NODE_H]), NODE_W, NODE_H, cx, cy);
 
 /** Cria uma cena vazia num lugar livre perto de (cx, cy). Devolve o projeto novo e o id. */
 export function addScene(p: Project, cx: number, cy: number): { project: Project; id: string } {
@@ -94,4 +104,45 @@ export function deleteScene(p: Project, id: string): Project {
           }),
       })),
   };
+}
+
+/** Ligações agrupadas por par de cenas: no mapa, uma seta por par (rótulos juntos). */
+export interface LinkPair {
+  from: string;
+  to: string;
+  labels: string[];
+}
+export function linkPairs(p: Project): LinkPair[] {
+  const map = new Map<string, LinkPair>();
+  for (const l of sceneLinks(p)) {
+    const key = `${l.from}>${l.to}`;
+    const pair = map.get(key) ?? { from: l.from, to: l.to, labels: [] };
+    if (!pair.labels.includes(l.label)) pair.labels.push(l.label);
+    map.set(key, pair);
+  }
+  return [...map.values()];
+}
+
+/** Liga duas cenas: adiciona um "Ir para" no fim da cena de origem. */
+export function addGotoLink(p: Project, from: string, to: string): Project {
+  const s = p.scenes.find((x) => x.id === from);
+  if (!s || from === to || !p.scenes.some((x) => x.id === to)) return p;
+  return updateScene(p, from, { commands: [...s.commands, { id: uid('c_'), t: 'goto', scene: to }] });
+}
+
+/**
+ * Remove a ligação de `from` para `to`, desfazendo os comandos que a criam:
+ * "Ir para" sai; opções de escolha e condições ficam sem esse destino.
+ */
+export function removeLink(p: Project, from: string, to: string): Project {
+  const s = p.scenes.find((x) => x.id === from);
+  if (!s) return p;
+  const commands = s.commands
+    .filter((c) => !(c.t === 'goto' && c.scene === to))
+    .map((c): Command => {
+      if (c.t === 'if') return { ...c, then: c.then === to ? '' : c.then, else: c.else === to ? null : c.else };
+      if (c.t === 'choice') return { ...c, options: c.options.map((o) => (o.goto === to ? { ...o, goto: '' } : o)) };
+      return c;
+    });
+  return updateScene(p, from, { commands });
 }

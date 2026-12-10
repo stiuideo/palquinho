@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addScene, deleteScene, freeSpot, NODE_H, NODE_W, sceneLinks, updateScene } from '../src/shared/scenes';
+import { addScene, deleteScene, freeSpot, freeSpotFor, NODE_H, NODE_W, sceneLinks, updateScene } from '../src/shared/scenes';
 import type { Project, Scene } from '../src/shared/types';
 import { createBlankProject } from '../src/shared/util';
 
@@ -67,4 +67,11 @@ describe('criar, mudar e excluir cenas', () => {
   test('a cena inicial não pode ser excluída', () => {
     expect(() => deleteScene(linked(), 'a')).toThrow(/inicial/);
   });
+});
+
+test('lugar livre genérico respeita o tamanho da caixa nova', () => {
+  const taken: [number, number, number, number][] = [[0, 0, 300, 300]];
+  const s = freeSpotFor(taken, 130, 46, 150, 150);
+  const [tx, ty, tw, th] = taken[0]!;
+  expect(s.x + 130 <= tx || tx + tw <= s.x || s.y + 46 <= ty || ty + th <= s.y).toBe(true);
 });
