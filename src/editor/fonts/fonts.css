@@ -1,0 +1,8 @@
+/* Fontes do editor, guardadas no próprio projeto (funcionam sem internet).
+   Todas com licença SIL Open Font License; ver LICENSE-*.txt. Origem: Fontsource 5.3.0. */
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; font-display: swap; src: url('./bricolage-grotesque-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 800; font-display: swap; src: url('./bricolage-grotesque-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 400; font-display: swap; src: url('./dm-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 700; font-display: swap; src: url('./dm-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('./caveat-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Courier Prime'; font-weight: 400; font-display: swap; src: url('./courier-prime-latin-400-normal.woff2') format('woff2'); }

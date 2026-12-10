@@ -1,0 +1,114 @@
+/* Estilos base do editor, tirados do protótipo aprovado (PRD, seção 12). */
+@import './fonts/fonts.css';
+
+:root {
+  --papel: #F1EADB;      /* fundo creme */
+  --marfim: #FAF4E6;     /* painéis */
+  --tinta: #34303A;      /* traço e sombra */
+  --tinta-suave: #5A5560;
+  --grade: #C9BFA8;
+  --mostarda: #EBC25B;
+  --coral: #E5876A;
+  --rosa: #E59AA4;
+  --salvia: #8DB596;
+  --ciano: #7FA8C9;
+  --lilas: #A99BC9;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--papel); color: var(--tinta); font: 15px/1.4 'DM Sans', sans-serif; }
+button, select, textarea, input { font: inherit; color: var(--tinta); }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--tinta); outline-offset: 2px;
+}
+
+/* Cartão de papel com contorno levemente tremido (filtro SVG #w). */
+.pc { position: relative; }
+.pc::before {
+  content: ""; position: absolute; inset: 0; background: var(--bg, var(--marfim));
+  border: 2.5px solid var(--tinta); border-radius: 6px; box-shadow: 4px 4px 0 var(--tinta); filter: url(#w);
+}
+.pc > * { position: relative; }
+
+/* Botão grande: sobe no hover, afunda ao clicar. */
+.b {
+  font: 700 15px 'Bricolage Grotesque', sans-serif; padding: 8px 16px; border: 2.5px solid var(--tinta);
+  border-radius: 6px; background: var(--bg, var(--marfim)); box-shadow: 3px 3px 0 var(--tinta); cursor: pointer;
+}
+.b:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--tinta); }
+.b:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tinta); }
+.b:disabled { opacity: .5; cursor: default; }
+
+/* Botão pequeno. */
+.mini {
+  font: 700 13px 'DM Sans', sans-serif; border: 2px solid var(--tinta); border-radius: 5px;
+  background: var(--marfim); padding: 2px 8px; cursor: pointer;
+}
+.mini:disabled { opacity: .5; cursor: default; }
+
+.in { width: 100%; padding: 7px 9px; border: 2px solid var(--tinta); border-radius: 5px; background: var(--papel); font: 15px 'DM Sans', sans-serif; }
+.lab { font: 700 12px 'DM Sans', sans-serif; color: var(--tinta-suave); display: block; margin-bottom: 3px; }
+.chip { font: 700 11px 'DM Sans', sans-serif; padding: 2px 8px; border: 2px solid var(--tinta); border-radius: 99px; background: var(--bg, var(--marfim)); white-space: nowrap; }
+.hint { font-size: 13px; color: var(--tinta-suave); }
+.title { margin: 0; font: 800 20px 'Bricolage Grotesque', sans-serif; }
+
+/* Janela de confirmação */
+.modal-back { position: fixed; inset: 0; z-index: 60; background: rgba(52, 48, 58, .62); display: flex; align-items: center; justify-content: center; padding: 36px; }
+.modal { --bg: var(--marfim); padding: 24px; width: 440px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Avisos curtos */
+.toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast { padding: 8px 14px; background: var(--tinta); color: var(--marfim); border-radius: 6px; font-weight: 700; font-size: 14px; box-shadow: 3px 3px 0 rgba(52, 48, 58, .35); }
+.toast-error { background: #F4B8C0; color: var(--tinta); border: 2.5px solid var(--tinta); }
+
+/* Tela inicial */
+.welcome { height: 100%; display: flex; align-items: center; justify-content: center; padding: 40px;
+  background-image: radial-gradient(var(--grade) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+.welcome-box { max-width: 520px; display: flex; flex-direction: column; gap: 16px; }
+.welcome h1 { margin: 0; font: 800 56px 'Bricolage Grotesque', sans-serif; }
+.welcome p { margin: 0; font-size: 17px; }
+.welcome .hint { font-size: 14px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.warn { --bg: #F4B8C0; padding: 12px 14px; }
+
+/* Estrutura do editor */
+.editor { height: 100%; display: flex; flex-direction: column; }
+.editor-body { flex: 1; display: flex; min-height: 0; }
+.topbar { display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: var(--mostarda); border-bottom: 2.5px solid var(--tinta); flex-wrap: wrap; }
+.topbar h1 { margin: 0; font: 800 24px 'Bricolage Grotesque', sans-serif; }
+.menu { position: absolute; left: 0; top: calc(100% + 8px); z-index: 45; width: 290px; padding: 6px; background: var(--marfim);
+  border: 2.5px solid var(--tinta); border-radius: 8px; box-shadow: 4px 4px 0 var(--tinta); display: flex; flex-direction: column; }
+.menu button { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 5px;
+  background: none; cursor: pointer; text-align: left; font: 700 14px 'DM Sans', sans-serif; }
+.menu button:hover:not(:disabled) { background: var(--papel); }
+.menu button:disabled { opacity: .5; cursor: default; }
+.menu .sep { border-top: 2px dashed var(--grade); border-radius: 0; margin-top: 4px; padding-top: 12px; }
+.menu .keys { font-size: 12px; font-weight: 400; color: var(--tinta-suave); }
+.sidenav { width: 84px; padding: 12px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--marfim); border-right: 2.5px solid var(--tinta); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; padding: 8px 0; border: 2.5px solid transparent; border-radius: 8px; background: none; cursor: pointer; font: 700 12px 'DM Sans', sans-serif; }
+.tab-on { background: var(--mostarda); border-color: var(--tinta); box-shadow: 3px 3px 0 var(--tinta); }
+.tab-icon { width: 22px; height: 22px; border: 2.5px solid var(--tinta); border-radius: 6px; }
+
+/* Mapa */
+.board { flex: 1; position: relative; min-width: 0; overflow: hidden; user-select: none; }
+.world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.scene-node { position: absolute; z-index: 2; padding: 10px 12px; cursor: grab; touch-action: none; }
+.scene-node:active { cursor: grabbing; }
+.scene-node[aria-pressed="true"] { outline: 3px dashed var(--tinta); outline-offset: 6px; }
+.scene-name { font: 700 16px 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; }
+.scene-sub { font-size: 12px; }
+.board-tools { position: absolute; left: 20px; top: 16px; display: flex; gap: 8px; z-index: 6; }
+.board-help { position: absolute; left: 20px; bottom: 12px; font-size: 12px; color: var(--tinta-suave); pointer-events: none; }
+.zoom-box { position: absolute; right: 16px; bottom: 12px; z-index: 6; display: flex; gap: 4px; align-items: center; padding: 4px;
+  background: var(--marfim); border: 2.5px solid var(--tinta); border-radius: 8px; box-shadow: 3px 3px 0 var(--tinta); }
+
+/* Painel da cena */
+.panel { width: 420px; flex: none; padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto;
+  background: var(--marfim); border-left: 2.5px solid var(--tinta); }
+.scene-title { width: 100%; margin: 0; padding: 2px 4px; border: 2px solid transparent; border-radius: 5px; background: none;
+  font: 800 20px 'Bricolage Grotesque', sans-serif; }
+.scene-title:hover { border-color: var(--grade); }
+.panel-soon { padding: 16px; border: 2.5px dashed var(--tinta); border-radius: 6px; text-align: center; font-size: 14px; }
+.panel-foot { display: flex; gap: 8px; padding-top: 12px; border-top: 2.5px dashed var(--tinta); align-items: center; flex-wrap: wrap; }
