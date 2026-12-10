@@ -1,0 +1,23 @@
+/* Estilo mínimo da tela provisória, já nas cores do Palquinho. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #F1EADB; color: #34303A; font: 15px/1.5 system-ui, sans-serif; }
+.t-wrap { max-width: 640px; margin: 40px auto; padding: 0 16px; }
+.t-tag { display: inline-block; margin: 0; padding: 2px 8px; background: #EBC25B; border: 2px solid #34303A; border-radius: 4px; font-size: 12px; font-weight: 700; }
+h1 { margin: 8px 0 16px; font-size: 32px; }
+h2, h3 { margin: 0; }
+h3 { margin-top: 16px; font-size: 16px; }
+.t-card { background: #FAF4E6; border: 2.5px solid #34303A; border-radius: 8px; box-shadow: 4px 4px 0 #34303A; padding: 16px; }
+.t-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.t-between { justify-content: space-between; margin-top: 0; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+input { font: inherit; padding: 6px 8px; border: 2px solid #34303A; border-radius: 6px; background: #fffdf7; }
+button { font: inherit; font-weight: 700; padding: 6px 14px; border: 2px solid #34303A; border-radius: 6px; background: #8DB596; box-shadow: 2px 2px 0 #34303A; cursor: pointer; }
+button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+button:disabled { opacity: .45; cursor: default; }
+.t-state { padding: 2px 8px; border-radius: 4px; background: #BFDCC4; font-size: 13px; font-weight: 700; }
+.t-dirty { background: #E5876A; }
+.t-msg { padding: 8px 12px; border: 2px solid #34303A; border-radius: 6px; }
+.t-ok { background: #BFDCC4; }
+.t-error { background: #F4B8C0; }
+.t-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.t-list em { font-size: 12px; }
