@@ -81,6 +81,8 @@ export interface Scene {
   /** Posição do nó no mapa do editor. */
   x: number;
   y: number;
+  /** Cor do nó no mapa (só visual). */
+  color: string;
   commands: Command[];
 }
 

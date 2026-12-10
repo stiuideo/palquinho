@@ -7,6 +7,7 @@ import type {
   Project, Scene, SetOp, Sprite, Value, Variable, VarType, Zone,
 } from './types';
 import { PROJECT_VERSION } from './types';
+import { SCENE_COLORS } from './util';
 
 type Fail = (path: string, msg: string) => Error;
 type Obj = Record<string, unknown>;
@@ -120,7 +121,7 @@ class Reader {
     const p = `cena "${name}"`;
     const commands = this.list(o, 'commands', p, (c, cp) => this.command(c, cp), []);
     this.uniqueIds(commands, `${p} › comandos`);
-    return { id, name, x: this.num(o, 'x', p, 0), y: this.num(o, 'y', p, 0), commands };
+    return { id, name, x: this.num(o, 'x', p, 0), y: this.num(o, 'y', p, 0), color: this.str(o, 'color', p, SCENE_COLORS[0]!), commands };
   }
 
   command(v: unknown, path: string): Command {

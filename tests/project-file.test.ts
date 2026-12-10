@@ -18,7 +18,7 @@ function fullProject(): Project {
   p.assets.push({ id: 'a1', kind: 'image', name: 'Ana normal', file: 'ana-normal.png' });
   p.notes.push({ id: 'n1', x: 10, y: 20, text: 'afinidade sobe!', color: '#F2D88E' });
   p.zones.push({ id: 'z1', x: 0, y: 0, w: 300, h: 400, title: 'Ramificação da Ana', color: '#E59AA4' });
-  p.scenes.push({ id: 's2', name: 'Pátio', x: 300, y: 80, commands: [] });
+  p.scenes.push({ id: 's2', name: 'Pátio', x: 300, y: 80, color: '#E59AA4', commands: [] });
   s1.commands = [
     { id: 'k1', t: 'bg', asset: null, transition: 'dissolve', duration: 0.5 },
     { id: 'k2', t: 'show', char: 'c1', expression: 'normal', x: 70, y: 0, scale: 1 },
