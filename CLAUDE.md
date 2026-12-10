@@ -26,3 +26,12 @@ Ferramenta pessoal (desktop Windows, Electron + React + TypeScript) para criar v
 - Testes automáticos para motor, roteiro e exportação; testes de interface com Playwright.
 - Desempenho: mapa com 50 cenas fluido; jogo exportado leve (sem mídia, poucas centenas de KB).
 - Commits pequenos e descritivos em português, direto na `main` ou em branch por fatia.
+
+## Segurança de dependências (npm)
+- Poucas dependências, só as essenciais e muito conhecidas (React, Vite, Electron, electron-builder, TypeScript, ferramentas de teste). Nada de pacotes pequenos para coisas simples.
+- Versões exatas travadas no `package-lock.json`, que vai para o repositório; instalar sempre com `npm ci`.
+- Não adotar versões publicadas há menos de 14 dias.
+- Scripts de instalação desligados por padrão (`ignore-scripts=true` no `.npmrc`), liberando só os indispensáveis, com justificativa.
+- `npm audit` a cada atualização; alertas do Dependabot ligados no GitHub.
+- Atualizações deliberadas, uma de cada vez, nunca automáticas.
+- `npm install` roda no ambiente do Claude e no GitHub Actions, não no PC do autor; o PC dele só recebe o instalador pronto.
