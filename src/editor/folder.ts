@@ -59,8 +59,10 @@ function handleFolder(dir: FileSystemDirectoryHandle): ProjectFolder {
   };
 }
 
-/** Cria um projeto numa pasta escolhida pelo usuário. */
-export async function createProjectFolder(p: Project): Promise<ProjectFolder | null> {
+/** Cria um projeto numa pasta escolhida pelo usuário. O projeto recebe o nome da pasta. */
+export async function createProjectFolder(
+  make: (folderName: string) => Project,
+): Promise<{ folder: ProjectFolder; project: Project } | null> {
   const dir = await pickFolder();
   if (!dir) return null;
   if (await hasEntry(dir, PROJECT_FILE)) {
@@ -68,8 +70,9 @@ export async function createProjectFolder(p: Project): Promise<ProjectFolder | n
   }
   await dir.getDirectoryHandle(MEDIA_DIR, { create: true });
   const folder = handleFolder(dir);
-  await folder.save(p);
-  return folder;
+  const project = make(dir.name);
+  await folder.save(project);
+  return { folder, project };
 }
 
 /** Abre o projeto de uma pasta escolhida pelo usuário. */
