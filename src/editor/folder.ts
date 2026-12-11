@@ -22,6 +22,10 @@ export interface ProjectFolder {
   /** Nome da pasta escolhida (para mostrar na tela). */
   name: string;
   save(p: Project): Promise<void>;
+  /** Copia um arquivo para media/ com o nome dado (que já deve ser único). */
+  writeMedia(fileName: string, data: Blob): Promise<void>;
+  /** Lê um arquivo de media/. */
+  readMedia(fileName: string): Promise<Blob>;
 }
 
 export const folderSupported = () => typeof window.showDirectoryPicker === 'function';
@@ -55,6 +59,16 @@ function handleFolder(dir: FileSystemDirectoryHandle): ProjectFolder {
       const w = await file.createWritable();
       await w.write(text);
       await w.close();
+    },
+    async writeMedia(fileName, data) {
+      const media = await dir.getDirectoryHandle(MEDIA_DIR, { create: true });
+      const w = await (await media.getFileHandle(fileName, { create: true })).createWritable();
+      await w.write(data);
+      await w.close();
+    },
+    async readMedia(fileName) {
+      const media = await dir.getDirectoryHandle(MEDIA_DIR);
+      return (await media.getFileHandle(fileName)).getFile();
     },
   };
 }

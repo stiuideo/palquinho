@@ -5,6 +5,7 @@ import { ScenePanel } from './ScenePanel';
 import { SideNav } from './SideNav';
 import { useEditor } from './store';
 import { TopBar } from './TopBar';
+import { CastTab } from './cast/CastTab';
 import { VariablesTab } from './variables/VariablesTab';
 import { FeedbackHost } from './ui/feedback';
 import { WobbleFilter } from './ui/WobbleFilter';
@@ -48,6 +49,7 @@ export function App() {
               <MapBoard />
               <ScenePanel />
             </div>
+            {tab === 'elenco' && <CastTab />}
             {tab === 'variaveis' && <VariablesTab />}
           </div>
         </div>
