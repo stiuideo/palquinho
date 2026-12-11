@@ -145,3 +145,21 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
   border-radius: 6px; box-shadow: 2px 2px 0 var(--tinta); white-space: nowrap; cursor: default; z-index: 2; }
 .swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--tinta); cursor: pointer; padding: 0; }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--marfim), 0 0 0 4px var(--tinta); }
+
+/* Abas */
+.tabpage { display: contents; }
+.tabpage-off { display: none; }
+
+/* Telas de cadastro (Elenco e Variáveis) */
+.page { flex: 1; min-width: 0; display: flex; gap: 20px; padding: 20px; overflow: auto; }
+.page h2 { margin: 0; font: 800 20px 'Bricolage Grotesque', sans-serif; }
+.page-list { width: 300px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+.page-form { --bg: var(--marfim); flex: 1; min-width: 0; align-self: flex-start; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.page-empty { --bg: var(--marfim); flex: 1; padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.page-empty p { margin: 0; max-width: 340px; }
+.list-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2.5px solid var(--tinta); border-radius: 8px;
+  background: var(--marfim); cursor: pointer; text-align: left; font: inherit; width: 100%; }
+.list-item[aria-pressed="true"] { background: var(--mostarda); box-shadow: 3px 3px 0 var(--tinta); }
+.list-item b { font: 700 16px 'Bricolage Grotesque', sans-serif; flex: 1; overflow-wrap: anywhere; }
+.field-error { margin-top: 4px; font-size: 13px; color: #9A2F3F; font-weight: 700; }
+.form-foot { display: flex; gap: 8px; padding-top: 14px; border-top: 2.5px dashed var(--tinta); }

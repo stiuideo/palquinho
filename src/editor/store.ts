@@ -12,9 +12,15 @@ export interface EditorState {
   dirty: boolean;
   /** Cena selecionada no mapa. */
   selectedScene: string | null;
+  /** Aba aberta e o item selecionado em cada lista. */
+  tab: Tab;
+  selectedVar: string | null;
+  selectedChar: string | null;
 }
 
-const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null };
+export type Tab = 'mapa' | 'elenco' | 'variaveis';
+
+const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null };
 
 class EditorStore {
   private state: EditorState = empty;
@@ -31,7 +37,7 @@ class EditorStore {
   }
 
   open(project: Project, folder: ProjectFolder) {
-    this.set({ project, folder, dirty: false, selectedScene: project.start });
+    this.set({ ...empty, project, folder, selectedScene: project.start });
   }
   close() {
     this.set(empty);
@@ -45,6 +51,15 @@ class EditorStore {
   /** Marca como salvo, mas só se o projeto não mudou enquanto gravava. */
   markSaved(saved: Project) {
     if (this.state.project === saved) this.set({ dirty: false });
+  }
+  setTab(tab: Tab) {
+    if (tab !== this.state.tab) this.set({ tab });
+  }
+  selectVar(id: string | null) {
+    if (id !== this.state.selectedVar) this.set({ selectedVar: id });
+  }
+  selectChar(id: string | null) {
+    if (id !== this.state.selectedChar) this.set({ selectedChar: id });
   }
   select(sceneId: string | null) {
     if (sceneId !== this.state.selectedScene) this.set({ selectedScene: sceneId });

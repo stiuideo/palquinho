@@ -5,6 +5,7 @@ import { ScenePanel } from './ScenePanel';
 import { SideNav } from './SideNav';
 import { useEditor } from './store';
 import { TopBar } from './TopBar';
+import { VariablesTab } from './variables/VariablesTab';
 import { FeedbackHost } from './ui/feedback';
 import { WobbleFilter } from './ui/WobbleFilter';
 import { Welcome } from './Welcome';
@@ -12,6 +13,7 @@ import { Welcome } from './Welcome';
 export function App() {
   const hasProject = useEditor((s) => s.project !== null);
   const dirty = useEditor((s) => s.dirty);
+  const tab = useEditor((s) => s.tab);
 
   // Ctrl+S salva.
   useEffect(() => {
@@ -41,8 +43,12 @@ export function App() {
           <TopBar />
           <div className="editor-body">
             <SideNav />
-            <MapBoard />
-            <ScenePanel />
+            {/* O mapa fica montado (só escondido) para manter zoom e posição ao trocar de aba. */}
+            <div className={tab === 'mapa' ? 'tabpage' : 'tabpage tabpage-off'}>
+              <MapBoard />
+              <ScenePanel />
+            </div>
+            {tab === 'variaveis' && <VariablesTab />}
           </div>
         </div>
       ) : (
