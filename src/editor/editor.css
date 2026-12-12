@@ -163,3 +163,12 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .list-item b { font: 700 16px 'Bricolage Grotesque', sans-serif; flex: 1; overflow-wrap: anywhere; }
 .field-error { margin-top: 4px; font-size: 13px; color: #9A2F3F; font-weight: 700; }
 .form-foot { display: flex; gap: 8px; padding-top: 14px; border-top: 2.5px dashed var(--tinta); }
+
+/* Comandos em blocos */
+.cmd { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cmd-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cmd-body { display: flex; flex-direction: column; gap: 8px; }
+.cmd-warn { padding: 4px 8px; background: #F4B8C0; border: 2px solid var(--tinta); border-radius: 5px; font-size: 13px; font-weight: 700; }
+.seg { display: inline-flex; border: 2.5px solid var(--tinta); border-radius: 8px; overflow: hidden; align-self: flex-start; }
+.seg button { padding: 4px 14px; border: 0; background: var(--marfim); cursor: pointer; font: 700 13px 'DM Sans', sans-serif; }
+.seg button[aria-pressed="true"] { background: var(--mostarda); }

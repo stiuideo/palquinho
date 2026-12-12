@@ -1,0 +1,108 @@
+import { expect, test, type Page } from '@playwright/test';
+import { newProject, readProjectFile, usePickerStub } from './helpers';
+
+usePickerStub();
+
+const save = async (page: Page) => {
+  await page.keyboard.press('Control+s');
+  await expect(page.getByTestId('save-state')).toHaveText('salvo');
+};
+const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name });
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+const attach = (page: Page, label: string, name: string, type: string, base64: string) =>
+  page.getByLabel(label, { exact: true }).evaluate((el, f) => {
+    const bytes = Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], f.name, { type: f.type }));
+    (el as HTMLInputElement).files = dt.files;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, { name, type, base64 });
+
+const add = async (page: Page, type: string) => {
+  await page.getByLabel('Tipo de comando').selectOption({ label: type });
+  await page.getByRole('button', { name: 'Adicionar' }).click();
+};
+const cards = (page: Page) => page.locator('[data-cmd]');
+
+test('montar uma cena em blocos: adicionar, preencher, mover, duplicar, excluir e salvar', async ({ page }) => {
+  await newProject(page, 'blocos');
+  await expect(page.getByText('Esta cena ainda não tem comandos')).toBeVisible();
+
+  // Um personagem para os seletores.
+  await tab(page, 'Elenco').click();
+  await page.getByRole('button', { name: '+ Criar o primeiro personagem' }).click();
+  await page.locator('#char-name').fill('Ana');
+  await tab(page, 'Mapa').click();
+
+  await add(page, 'Trocar fundo');
+  await expect(page.getByText('1 pendência')).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('Escolha a imagem do fundo.');
+  await attach(page, 'Arquivo para Imagem do fundo', 'sala de aula.png', 'image/png', PNG);
+  await expect(page.getByText('pendência')).toHaveCount(0);
+
+  await add(page, 'Mostrar personagem');
+  await expect(cards(page).nth(1).getByLabel('Personagem', { exact: true })).toHaveValue(/.+/); // já vem com a Ana
+  await add(page, 'Fala / narração');
+  await cards(page).nth(2).getByLabel('Texto', { exact: true }).fill('Você chegou!');
+  await cards(page).nth(2).getByLabel('Quem fala', { exact: true }).selectOption({ label: 'Ana' });
+
+  await add(page, 'Música');
+  await expect(page.getByRole('note')).toContainText('Escolha o arquivo de áudio.');
+  await attach(page, 'Arquivo para Música', 'tema suave.mp3', 'audio/mpeg', btoa('ID3'));
+  await expect(page.getByRole('button', { name: 'Ouvir Música' })).toBeVisible();
+  await add(page, 'Fim do jogo');
+
+  // Arquivo de tipo errado é recusado.
+  await attach(page, 'Arquivo para Música', 'x.png', 'image/png', PNG);
+  await expect(page.getByRole('alert').filter({ hasText: 'MP3, OGG ou WAV' })).toBeVisible();
+
+  // Mover, duplicar e excluir (com confirmação).
+  await page.getByRole('button', { name: 'Mover Fim do jogo 5 para cima' }).click();
+  await expect(cards(page).nth(3)).toHaveAttribute('data-cmd', 'end');
+  await page.getByRole('button', { name: 'Duplicar Fala / narração 3' }).click();
+  await expect(cards(page)).toHaveCount(6);
+  await expect(cards(page).nth(3).getByLabel('Texto', { exact: true })).toHaveValue('Você chegou!');
+  await page.getByRole('button', { name: 'Excluir Fala / narração 4' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(cards(page)).toHaveCount(6);
+  await page.getByRole('button', { name: 'Excluir Fala / narração 4' }).click();
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await expect(cards(page)).toHaveCount(5);
+
+  await save(page);
+  const p = await readProjectFile(page, 'blocos');
+  const cmds = p.scenes[0].commands;
+  expect(cmds.map((c: { t: string }) => c.t)).toEqual(['bg', 'show', 'say', 'end', 'music']);
+  expect(cmds[2]).toMatchObject({ who: p.characters[0].id, text: { 'pt-BR': 'Você chegou!' } });
+  expect(cmds[0].asset).toBe(p.assets.find((a: { kind: string }) => a.kind === 'image').id);
+  expect(p.assets.map((a: { kind: string }) => a.kind).sort()).toEqual(['audio', 'image']);
+
+  // Reabrir mostra a mesma cena.
+  await page.reload();
+  await page.getByRole('button', { name: 'Abrir projeto…' }).click();
+  await page.getByTestId('save-state').waitFor();
+  await expect(cards(page)).toHaveCount(5);
+  await expect(cards(page).nth(2).getByLabel('Texto', { exact: true })).toHaveValue('Você chegou!');
+});
+
+test('a chave Roteiro avisa que vem depois; falas sem personagem mostram a pendência', async ({ page }) => {
+  await newProject(page, 'pendencia');
+  await page.evaluate(async () => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('pendencia');
+    const f = await dir.getFileHandle('project.json');
+    const p = JSON.parse(await (await f.getFile()).text());
+    p.scenes[0].commands = [{ id: 'a', t: 'say', who: '', text: { 'pt-BR': 'oi' } }];
+    const w = await f.createWritable();
+    await w.write(JSON.stringify(p));
+    await w.close();
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Abrir projeto…' }).click();
+  await page.getByTestId('save-state').waitFor();
+  await expect(page.getByRole('note')).toContainText('Escolha quem fala.');
+  await cards(page).first().getByLabel('Quem fala', { exact: true }).selectOption({ label: 'Narrador' });
+  await expect(page.getByRole('note')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Roteiro' }).click();
+  await expect(page.getByText('chega na fatia 5')).toBeVisible();
+});

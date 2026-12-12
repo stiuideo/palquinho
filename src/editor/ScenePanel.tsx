@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { deleteScene, sceneLinks, updateScene } from '../shared/scenes';
+import { CommandList } from './commands/CommandList';
 import { editor, useEditor } from './store';
 import { ask, notify } from './ui/feedback';
 
-/** Painel da cena selecionada: nome, para onde ela leva e excluir. Os comandos chegam na fatia 3. */
+/** Painel da cena selecionada: nome, para onde ela leva e excluir. Os comandos ficam em blocos (a fatia 5 traz o roteiro em texto). */
 export function ScenePanel() {
+  const [mode, setMode] = useState<'blocos' | 'roteiro'>('blocos');
   const project = useEditor((s) => s.project)!;
   const id = useEditor((s) => s.selectedScene);
   const scene = project.scenes.find((s) => s.id === id);
@@ -37,7 +40,13 @@ export function ScenePanel() {
       <input className="scene-title" aria-label="Nome da cena" value={scene.name}
         onChange={(e) => editor.edit((p) => updateScene(p, scene.id, { name: e.target.value }))} />
 
-      <div className="panel-soon">Os comandos da cena (blocos e roteiro) chegam na próxima fatia.</div>
+      <div className="seg" role="group" aria-label="Modo de edição">
+        <button aria-pressed={mode === 'blocos'} onClick={() => setMode('blocos')}>Blocos</button>
+        <button aria-pressed={mode === 'roteiro'} onClick={() => setMode('roteiro')}>Roteiro</button>
+      </div>
+      {mode === 'blocos' ? <CommandList scene={scene} /> : (
+        <div className="panel-soon">O modo Roteiro (a cena inteira como texto) chega na fatia 5.</div>
+      )}
 
       <div>
         <span className="lab">Esta cena leva a</span>

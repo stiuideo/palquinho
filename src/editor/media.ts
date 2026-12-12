@@ -2,18 +2,21 @@
 
 import { useEffect, useState } from 'react';
 import { addAsset, uniqueMediaName } from '../shared/characters';
+import type { AssetKind } from '../shared/types';
 import { editor, useEditor } from './store';
 import { notify } from './ui/feedback';
 
 export const IMAGE_TYPES = 'image/png,image/jpeg,image/webp';
-const OK_TYPES = IMAGE_TYPES.split(',');
+export const AUDIO_TYPES = 'audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/wave';
+const TYPES: Record<AssetKind, string[]> = { image: IMAGE_TYPES.split(','), audio: AUDIO_TYPES.split(',') };
+const BAD_TYPE: Record<AssetKind, string> = { image: 'Use uma imagem PNG, JPG ou WebP.', audio: 'Use um áudio MP3, OGG ou WAV.' };
 
-/** Copia a imagem para media/ e a registra no projeto. Devolve o id da mídia, ou null se falhar. */
-export async function importImage(file: File): Promise<string | null> {
+/** Copia o arquivo para media/ e o registra no projeto. Devolve o id da mídia, ou null se falhar. */
+export async function importMedia(file: File, kind: AssetKind): Promise<string | null> {
   const { project, folder } = editor.get();
   if (!project || !folder) return null;
-  if (!OK_TYPES.includes(file.type)) {
-    notify('Use uma imagem PNG, JPG ou WebP.', true);
+  if (!TYPES[kind].includes(file.type)) {
+    notify(BAD_TYPE[kind], true);
     return null;
   }
   try {
@@ -22,7 +25,7 @@ export async function importImage(file: File): Promise<string | null> {
     const label = file.name.replace(/\.[^.]+$/, '');
     let id = '';
     editor.edit((p) => {
-      const r = addAsset(p, 'image', label, fileName);
+      const r = addAsset(p, kind, label, fileName);
       id = r.id;
       return r.project;
     });
@@ -32,6 +35,8 @@ export async function importImage(file: File): Promise<string | null> {
     return null;
   }
 }
+
+export const importImage = (file: File) => importMedia(file, 'image');
 
 const urls = new Map<string, string>();
 let urlsFolder: unknown = null;
