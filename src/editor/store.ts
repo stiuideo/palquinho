@@ -16,11 +16,15 @@ export interface EditorState {
   tab: Tab;
   selectedVar: string | null;
   selectedChar: string | null;
+  /** Prévia do palco: índice do comando mostrado (null = até o último). */
+  previewAt: number | null;
+  /** Modo foco: a cena ocupa a tela toda. */
+  focus: boolean;
 }
 
 export type Tab = 'mapa' | 'elenco' | 'variaveis';
 
-const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null };
+const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null, previewAt: null, focus: false };
 
 class EditorStore {
   private state: EditorState = empty;
@@ -62,7 +66,13 @@ class EditorStore {
     if (id !== this.state.selectedChar) this.set({ selectedChar: id });
   }
   select(sceneId: string | null) {
-    if (sceneId !== this.state.selectedScene) this.set({ selectedScene: sceneId });
+    if (sceneId !== this.state.selectedScene) this.set({ selectedScene: sceneId, previewAt: null, focus: this.state.focus && sceneId !== null });
+  }
+  setPreviewAt(i: number | null) {
+    if (i !== this.state.previewAt) this.set({ previewAt: i });
+  }
+  setFocus(on: boolean) {
+    if (on !== this.state.focus) this.set({ focus: on });
   }
 }
 

@@ -20,8 +20,9 @@ const attach = (page: Page, label: string, name: string, type: string, base64: s
   }, { name, type, base64 });
 
 const add = async (page: Page, type: string) => {
-  await page.getByLabel('Tipo de comando').selectOption({ label: type });
-  await page.getByRole('button', { name: 'Adicionar' }).click();
+  // No modo foco o painel do mapa continua montado (escondido): vale o último.
+  await page.getByLabel('Tipo de comando').last().selectOption({ label: type });
+  await page.getByRole('button', { name: 'Adicionar' }).last().click();
 };
 const cards = (page: Page) => page.locator('[data-cmd]');
 
@@ -166,4 +167,50 @@ test('lógica: definir variável, condição e escolha com condição e alteraç
     set: [{ var: vi.id, op: '+=', value: 'chave' }],
   });
   expect(c).toMatchObject({ t: 'if', then: p.scenes[1].id, else: p.start, cond: { all: [{ var: va.id }, { any: [{ var: va.id }] }] } });
+});
+
+test('prévia do palco acompanha os comandos e o modo foco usa a mesma cena', async ({ page }) => {
+  await newProject(page, 'palco');
+  await tab(page, 'Elenco').click();
+  await page.getByRole('button', { name: '+ Criar o primeiro personagem' }).click();
+  await page.locator('#char-name').fill('Ana');
+  await tab(page, 'Mapa').click();
+  const stage = page.getByTestId('stage');
+  await expect(stage).toContainText('Palco vazio');
+
+  await add(page, 'Mostrar personagem');
+  await expect(stage.locator('[data-char="Ana"]')).toBeVisible();
+  await add(page, 'Fala / narração');
+  await cards(page).nth(1).getByLabel('Texto', { exact: true }).fill('Olá, mundo!');
+  await cards(page).nth(1).getByLabel('Quem fala', { exact: true }).selectOption({ label: 'Ana' });
+  await expect(stage.locator('.stage-box')).toContainText('Ana');
+  await expect(stage.locator('.stage-box')).toContainText('Olá, mundo!');
+  await expect(page.getByTestId('stage-step')).toHaveText('Palco após o comando 2 de 2');
+
+  // Voltar um passo: a fala some, a personagem continua.
+  await page.getByRole('button', { name: 'Comando anterior' }).click();
+  await expect(stage.locator('.stage-box')).toHaveCount(0);
+  await expect(stage.locator('[data-char="Ana"]')).toBeVisible();
+  // Outro passo para trás: palco antes de tudo; clicar num card volta para ele.
+  await page.getByRole('button', { name: 'Comando anterior' }).click();
+  await expect(stage.locator('[data-char="Ana"]')).toHaveCount(0);
+  await cards(page).nth(1).click();
+  await expect(stage.locator('.stage-box')).toContainText('Olá, mundo!');
+
+  // Modo foco: o mapa some, a cena continua igual, e Esc volta.
+  await page.getByRole('button', { name: 'Modo foco' }).click();
+  const focus = page.getByRole('region', { name: 'Modo foco' });
+  await expect(focus).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cena Início', exact: true })).toBeHidden();
+  await expect(focus.locator('[data-cmd]')).toHaveCount(2);
+  await expect(focus.getByTestId('stage').locator('.stage-box')).toContainText('Olá, mundo!');
+  await focus.getByLabel('Nome da cena').fill('Chegada');
+  await add(page, 'Fim do jogo');
+  await expect(focus.locator('[data-cmd]')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(focus).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cena Chegada', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Modo foco' }).click();
+  await focus.getByRole('button', { name: '← Sair do foco' }).click();
+  await expect(focus).toHaveCount(0);
 });

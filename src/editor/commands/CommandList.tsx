@@ -14,6 +14,8 @@ export function CommandList({ scene }: { scene: Scene }) {
   const project = useEditor((s) => s.project)!;
   const [type, setType] = useState<CommandType>('say');
   const pending = sceneProblemCount(project, scene.id);
+  const at = useEditor((s) => s.previewAt);
+  const shown = at === null ? scene.commands.length - 1 : at;
 
   const onDelete = async (id: string, label: string) => {
     const r = await ask({
@@ -35,7 +37,9 @@ export function CommandList({ scene }: { scene: Scene }) {
         const kind = kindOf(c.t);
         const problem = commandProblem(project, c);
         return (
-          <div key={c.id} className="pc cmd" data-cmd={c.t} style={{ ['--bg' as string]: 'var(--marfim)' }}>
+          <div key={c.id} className="pc cmd" data-cmd={c.t} data-current={i === shown} style={{ ['--bg' as string]: 'var(--marfim)' }}
+            onClickCapture={() => editor.setPreviewAt(i === scene.commands.length - 1 ? null : i)}
+            onFocusCapture={() => editor.setPreviewAt(i === scene.commands.length - 1 ? null : i)}>
             <div className="cmd-head">
               <span className="chip" style={{ ['--bg' as string]: kind.color }}>{kind.label}</span>
               <span className="hint" style={{ fontSize: 12, flex: 1 }}>#{i + 1}</span>

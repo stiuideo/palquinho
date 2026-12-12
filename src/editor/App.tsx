@@ -5,6 +5,7 @@ import { ScenePanel } from './ScenePanel';
 import { SideNav } from './SideNav';
 import { useEditor } from './store';
 import { TopBar } from './TopBar';
+import { FocusMode } from './scene/FocusMode';
 import { CastTab } from './cast/CastTab';
 import { VariablesTab } from './variables/VariablesTab';
 import { FeedbackHost } from './ui/feedback';
@@ -15,6 +16,7 @@ export function App() {
   const hasProject = useEditor((s) => s.project !== null);
   const dirty = useEditor((s) => s.dirty);
   const tab = useEditor((s) => s.tab);
+  const focus = useEditor((s) => s.focus);
 
   // Ctrl+S salva.
   useEffect(() => {
@@ -45,10 +47,11 @@ export function App() {
           <div className="editor-body">
             <SideNav />
             {/* O mapa fica montado (só escondido) para manter zoom e posição ao trocar de aba. */}
-            <div className={tab === 'mapa' ? 'tabpage' : 'tabpage tabpage-off'}>
+            <div className={tab === 'mapa' && !focus ? 'tabpage' : 'tabpage tabpage-off'}>
               <MapBoard />
               <ScenePanel />
             </div>
+            {tab === 'mapa' && focus && <FocusMode />}
             {tab === 'elenco' && <CastTab />}
             {tab === 'variaveis' && <VariablesTab />}
           </div>

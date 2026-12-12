@@ -173,3 +173,29 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .seg button { padding: 4px 14px; border: 0; background: var(--marfim); cursor: pointer; font: 700 13px 'DM Sans', sans-serif; }
 .seg button[aria-pressed="true"] { background: var(--mostarda); }
 .cmd-words { font-size: 13px; padding: 6px 8px; background: var(--papel); border-radius: 5px; }
+
+/* Prévia do palco */
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 2.5px solid var(--tinta); border-radius: 8px;
+  background: repeating-linear-gradient(45deg, var(--papel) 0 12px, #E9E0CB 12px 24px); }
+.stage-char { position: absolute; transform: translateX(-50%); display: flex; align-items: flex-end; pointer-events: none; }
+.stage-char img { height: 100%; width: auto; max-width: none; object-fit: contain; }
+.stage-ghost { height: 100%; aspect-ratio: 1 / 2; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px;
+  border: 2.5px dashed; border-radius: 40% 40% 8px 8px; background: rgba(250, 244, 230, .7); font: 700 12px 'DM Sans', sans-serif; }
+.stage-box { position: absolute; left: 4%; right: 4%; bottom: 4%; padding: 8px 12px; background: rgba(52, 48, 58, .9); color: #F4F1EA;
+  border-radius: 8px; font-size: 13px; line-height: 1.35; }
+.stage-box .hint { color: #F4B8C0; }
+.stage-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--tinta-suave); }
+.cmd[data-current="true"] { outline: 3px dashed var(--tinta); outline-offset: 3px; }
+
+/* Modo foco */
+.focus { flex: 1; min-width: 0; display: flex; gap: 20px; padding: 20px; overflow: hidden; background: var(--papel); }
+.focus-left { flex: 1 1 55%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; padding-right: 6px; }
+.focus-right { flex: 1 1 45%; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+
+/* Itens das colunas rolam em vez de encolher (os que têm overflow:hidden chegavam a zerar a altura). */
+.panel > *, .focus-left > *, .focus-right > * { flex-shrink: 0; }
+.cmd-body > label { flex: none !important; }
+.focus-left .b { white-space: nowrap; flex: none; }
+.cmd-head .mini { padding: 1px 7px; font-size: 12px; }
+.cmd-head { gap: 4px; flex-wrap: nowrap; }
+.cmd-head .chip { overflow: hidden; text-overflow: ellipsis; }
