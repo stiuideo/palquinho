@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import {
-  addAsset, addCharacter, addExpression, characterNameProblem, characterUsage, deleteCharacter,
+  addAsset, addCharacter, addImportedSprite, characterUseCount, addExpression, characterNameProblem, characterUsage, deleteCharacter,
   removeExpression, renameExpression, setExpressionAsset, uniqueMediaName, updateCharacter,
 } from '../src/shared/characters';
 import { createBlankProject } from '../src/shared/util';
@@ -43,12 +43,37 @@ test('remover expressão deixa os comandos com a expressão vazia', () => {
   expect(q.scenes[0]!.commands[1]).toMatchObject({ expression: '' });
 });
 
-test('uso e exclusão: os comandos do personagem saem, a narração fica', () => {
+test('uso e exclusão apagando: os comandos do personagem saem, a narração fica', () => {
   const { p, id } = base();
   expect(characterUsage(p, id)).toEqual([p.start]);
-  const q = deleteCharacter(p, id);
+  expect(characterUseCount(p, id)).toBe(2);
+  const q = deleteCharacter(p, id, 'remove');
   expect(q.characters).toEqual([]);
   expect(q.scenes[0]!.commands.map((c) => c.id)).toEqual(['c']);
+});
+
+test('exclusão mantendo: falas viram narração e os outros comandos ficam sem personagem', () => {
+  const { p, id } = base();
+  const q = deleteCharacter(p, id, 'keep');
+  expect(q.characters).toEqual([]);
+  expect(q.scenes[0]!.commands).toMatchObject([
+    { id: 'a', t: 'say', who: null, text: { 'pt-BR': 'oi' } },
+    { id: 'b', t: 'show', char: '' },
+    { id: 'c', t: 'say', who: null },
+  ]);
+});
+
+test('imagem importada pelo retrato vira expressão: preenche a vazia ou cria uma nova', () => {
+  const { p, id } = base();
+  const a1 = addAsset(p, 'image', 'Ana: Feliz', 'ana-feliz.png');
+  const q = addImportedSprite(a1.project, id, a1.id); // "normal" ainda não tem imagem
+  expect(q.characters[0]!.sprites.map((s) => [s.expression, s.asset])).toEqual([['normal', a1.id], ['sorrindo', null]]);
+  const a2 = addAsset(q, 'image', 'Ana: Feliz', 'ana-feliz-2.png');
+  let r = addImportedSprite(a2.project, id, a2.id); // preenche "sorrindo" (vazia)
+  const a3 = addAsset(r, 'image', 'Ana: Feliz', 'ana-feliz-3.png');
+  r = addImportedSprite(a3.project, id, a3.id); // nenhuma vazia: cria nova, nome limpo
+  expect(r.characters[0]!.sprites.at(-1)).toEqual({ expression: 'Ana Feliz', asset: a3.id });
+  expect(addImportedSprite(r, id, a3.id)).toBe(r); // mesma imagem não duplica
 });
 
 test('mídias: nomes de arquivo seguros e sem repetir', () => {

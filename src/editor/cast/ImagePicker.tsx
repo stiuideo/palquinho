@@ -3,10 +3,12 @@ import { IMAGE_TYPES, importImage, useMediaUrl } from '../media';
 import { useEditor } from '../store';
 
 /** Miniatura + lista das imagens do projeto + "Importar arquivo…". */
-export function ImagePicker({ label, value, onChange, size = 72 }: {
+export function ImagePicker({ label, value, onChange, onImported, size = 72 }: {
   label: string;
   value: string | null;
   onChange: (assetId: string | null) => void;
+  /** Chamado só quando um arquivo novo acabou de ser importado por aqui. */
+  onImported?: (assetId: string) => void;
   size?: number;
 }) {
   const assets = useEditor((s) => s.project!.assets).filter((a) => a.kind === 'image');
@@ -30,7 +32,9 @@ export function ImagePicker({ label, value, onChange, size = 72 }: {
             e.target.value = '';
             if (!f) return;
             const id = await importImage(f);
-            if (id) onChange(id);
+            if (!id) return;
+            onChange(id);
+            onImported?.(id);
           }} />
       </div>
     </div>

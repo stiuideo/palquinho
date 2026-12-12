@@ -1,6 +1,6 @@
 // Operações puras sobre o elenco (personagens, retratos e expressões) e a lista de mídias.
 
-import type { Asset, AssetKind, Character, Project } from './types';
+import type { Asset, AssetKind, Character, Command, Project } from './types';
 import { uid } from './util';
 
 /** Cores sugeridas para o nome do personagem (as do protótipo). */
@@ -8,6 +8,7 @@ export const CHAR_COLORS = ['#C2566B', '#3F7FA6', '#B8892A', '#4F8A5F', '#7A64A8
 
 const BAD_NAME = /[:[\]()|]/;
 const BAD_EXPR = /[,|[\]():]/;
+const BAD_EXPR_G = /[,|[\]():]/g;
 
 /** Mensagem do problema com o nome do personagem, ou null se estiver ok. */
 export function characterNameProblem(p: Project, name: string, exceptId?: string): string | null {
@@ -104,17 +105,52 @@ export function characterUsage(p: Project, id: string): string[] {
     .map((s) => s.id);
 }
 
-/** Exclui o personagem e os comandos das cenas que o usam. */
-export function deleteCharacter(p: Project, id: string): Project {
+/** Comandos que mencionam o personagem (falas, mostrar, ocultar, expressão). */
+const usesChar = (c: Command, id: string) =>
+  (c.t === 'say' && c.who === id) || ((c.t === 'show' || c.t === 'hide' || c.t === 'expr') && c.char === id);
+
+/**
+ * Exclui o personagem.
+ * - "remove": os comandos e falas dele saem das cenas.
+ * - "keep": tudo fica; as falas viram narração e os demais comandos ficam sem personagem (a escolher).
+ */
+export function deleteCharacter(p: Project, id: string, mode: 'remove' | 'keep' = 'remove'): Project {
   if (!p.characters.some((c) => c.id === id)) return p;
   return {
     ...p,
     characters: p.characters.filter((c) => c.id !== id),
     scenes: p.scenes.map((s) => ({
       ...s,
-      commands: s.commands.filter((c) => !((c.t === 'say' && c.who === id) || ((c.t === 'show' || c.t === 'hide' || c.t === 'expr') && c.char === id))),
+      commands: mode === 'remove'
+        ? s.commands.filter((c) => !usesChar(c, id))
+        : s.commands.map((c): Command => {
+            if (c.t === 'say' && c.who === id) return { ...c, who: null };
+            if ((c.t === 'show' || c.t === 'hide' || c.t === 'expr') && c.char === id) return { ...c, char: '' };
+            return c;
+          }),
     })),
   };
+}
+
+/** Quantos comandos e falas usam o personagem. */
+export function characterUseCount(p: Project, id: string): number {
+  return p.scenes.reduce((n, s) => n + s.commands.filter((c) => usesChar(c, id)).length, 0);
+}
+
+/**
+ * Imagem recém-importada pelo retrato: vira também uma expressão do personagem
+ * (preenche a primeira expressão ainda sem imagem, ou cria uma nova com o nome do arquivo).
+ */
+export function addImportedSprite(p: Project, charId: string, assetId: string): Project {
+  const c = p.characters.find((x) => x.id === charId);
+  const a = p.assets.find((x) => x.id === assetId);
+  if (!c || !a || c.sprites.some((s) => s.asset === assetId)) return p;
+  const empty = c.sprites.findIndex((s) => s.asset === null);
+  if (empty >= 0) return setExpressionAsset(p, charId, empty, assetId);
+  const base = a.name.replace(BAD_EXPR_G, ' ').replace(/\s+/g, ' ').trim() || 'expressão';
+  let name = base;
+  for (let k = 2; c.sprites.some((s) => s.expression.toLowerCase() === name.toLowerCase()); k++) name = `${base} ${k}`;
+  return withChar(p, charId, (ch) => ({ ...ch, sprites: [...ch.sprites, { expression: name, asset: assetId }] }));
 }
 
 // ---------- mídias ----------

@@ -1,5 +1,5 @@
 import {
-  addCharacter, addExpression, characterNameProblem, characterUsage, CHAR_COLORS, deleteCharacter,
+  addCharacter, addImportedSprite, characterUseCount, addExpression, characterNameProblem, CHAR_COLORS, deleteCharacter,
   expressionNameProblem, removeExpression, renameExpression, setExpressionAsset, updateCharacter,
 } from '../../shared/characters';
 import type { Character } from '../../shared/types';
@@ -48,18 +48,35 @@ export function CastTab() {
 function Form({ c }: { c: Character }) {
   const project = useEditor((s) => s.project)!;
   const upd = (patch: Parameters<typeof updateCharacter>[2]) => editor.edit((p) => updateCharacter(p, c.id, patch));
-  const uses = characterUsage(project, c.id).length;
+  const uses = characterUseCount(project, c.id);
 
   const onDelete = async () => {
     const r = await ask({
       title: `Excluir personagem “${c.name}”?`,
-      message: uses ? 'Os comandos que usam este personagem também saem das cenas.' : 'Ele não aparece em nenhuma cena.',
-      buttons: [{ label: 'Cancelar', value: 'cancel' }, { label: 'Excluir', value: 'delete', color: 'var(--coral)' }],
+      message: uses
+        ? `Ele aparece em ${uses} ${uses === 1 ? 'comando ou fala' : 'comandos e falas'} das cenas. “Manter” deixa tudo nas cenas: as falas viram narração e os outros comandos ficam sem personagem, para você escolher outro. “Apagar” tira esses comandos e falas das cenas.`
+        : 'Ele não aparece em nenhuma cena.',
+      buttons: uses
+        ? [
+            { label: 'Cancelar', value: 'cancel' },
+            { label: 'Excluir e manter comandos e falas', value: 'keep', color: 'var(--mostarda)' },
+            { label: 'Excluir e apagar comandos e falas', value: 'remove', color: 'var(--coral)' },
+          ]
+        : [{ label: 'Cancelar', value: 'cancel' }, { label: 'Excluir', value: 'remove', color: 'var(--coral)' }],
     });
-    if (r !== 'delete') return;
-    editor.edit((p) => deleteCharacter(p, c.id));
+    if (r !== 'keep' && r !== 'remove') return;
+    editor.edit((p) => deleteCharacter(p, c.id, r));
     editor.selectChar(null);
     notify('Personagem excluído.');
+  };
+
+  const onRemoveExpression = async (i: number, name: string) => {
+    const r = await ask({
+      title: `Remover a expressão “${name}”?`,
+      message: 'Os comandos que usam essa expressão ficam sem expressão, para você escolher outra. A imagem continua no projeto.',
+      buttons: [{ label: 'Cancelar', value: 'cancel' }, { label: 'Remover', value: 'remove', color: 'var(--coral)' }],
+    });
+    if (r === 'remove') editor.edit((p) => removeExpression(p, c.id, i));
   };
 
   return (
@@ -83,7 +100,8 @@ function Form({ c }: { c: Character }) {
 
       <div>
         <span className="lab">Retrato na caixa de texto</span>
-        <ImagePicker label="Retrato" value={c.portrait} onChange={(portrait) => upd({ portrait })} />
+        <ImagePicker label="Retrato" value={c.portrait} onChange={(portrait) => upd({ portrait })}
+          onImported={(a) => editor.edit((p) => addImportedSprite(p, c.id, a))} />
       </div>
 
       <div>
@@ -97,7 +115,7 @@ function Form({ c }: { c: Character }) {
                 onCommit={(n) => editor.edit((p) => renameExpression(p, c.id, i, n))} />
               {c.sprites.length > 1 && (
                 <button className="mini" style={{ alignSelf: 'flex-start' }} aria-label={`Remover expressão ${s.expression}`}
-                  onClick={() => editor.edit((p) => removeExpression(p, c.id, i))}>Remover</button>
+                  onClick={() => onRemoveExpression(i, s.expression)}>Remover</button>
               )}
             </div>
           ))}
