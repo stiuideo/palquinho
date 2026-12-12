@@ -172,3 +172,4 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .seg { display: inline-flex; border: 2.5px solid var(--tinta); border-radius: 8px; overflow: hidden; align-self: flex-start; }
 .seg button { padding: 4px 14px; border: 0; background: var(--marfim); cursor: pointer; font: 700 13px 'DM Sans', sans-serif; }
 .seg button[aria-pressed="true"] { background: var(--mostarda); }
+.cmd-words { font-size: 13px; padding: 6px 8px; background: var(--papel); border-radius: 5px; }

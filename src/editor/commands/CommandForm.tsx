@@ -1,6 +1,8 @@
 import type { Command, Project } from '../../shared/types';
 import { AssetSelect } from './AssetSelect';
 import { Field, Num, Pick } from './Fields';
+import { AssignRow, CondEditor, newAssign, newCond } from './LogicEditors';
+import { describeCond } from '../../shared/conditions';
 
 type Patch = (patch: Record<string, unknown>) => void;
 
@@ -118,7 +120,70 @@ export function CommandForm({ p, c, set }: { p: Project; c: Command; set: Patch 
       );
     case 'end':
       return <div className="hint" style={{ fontSize: 13 }}>O jogo termina aqui e o jogador volta ao menu inicial.</div>;
-    default:
-      return <div className="hint" style={{ fontSize: 13 }}>Este comando será editado em blocos na próxima parte da fatia. Ele continua na cena como está.</div>;
+    case 'set':
+      return <AssignRow p={p} a={c.assign} onChange={(assign) => set({ assign })} />;
+    case 'if': {
+      const scenes = p.scenes.map((s) => ({ value: s.id, label: s.name || 'sem nome' }));
+      const pend = (id: string | null) => (p.scenes.some((s) => s.id === id) ? [] : [{ value: id ?? '', label: '— escolha —' }]);
+      return (
+        <>
+          <CondEditor p={p} cond={c.cond} onChange={(cond) => set({ cond })} />
+          <div className="cmd-words"><b>Se:</b> {describeCond(p, c.cond)}</div>
+          <Pick label="Se valer, vai para" value={c.then} options={[...pend(c.then), ...scenes]} onChange={(then) => set({ then })} />
+          {c.else === null ? (
+            <button className="mini" style={{ alignSelf: 'flex-start' }} onClick={() => set({ else: '' })}>+ senão vai para…</button>
+          ) : (
+            <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+              <Pick label="Senão, vai para" value={c.else} options={[...pend(c.else), ...scenes]} onChange={(e) => set({ else: e })} />
+              <button className="mini" onClick={() => set({ else: null })}>Tirar senão</button>
+            </div>
+          )}
+          {c.else === null && <div className="hint" style={{ fontSize: 12 }}>Sem “senão”, quando a condição não vale a cena segue para o próximo comando.</div>}
+        </>
+      );
+    }
+    case 'choice': {
+      const lang = p.defaultLanguage;
+      const scenes = p.scenes.map((s) => ({ value: s.id, label: s.name || 'sem nome' }));
+      const setOpt = (i: number, patch: Record<string, unknown>) => set({ options: c.options.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
+      const dropKey = (i: number, key: 'if' | 'set') => set({ options: c.options.map((o, j) => { if (j !== i) return o; const { [key]: _gone, ...rest } = o; return rest; }) });
+      return (
+        <>
+          {c.options.map((o, i) => (
+            <div key={i} data-option={i + 1} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, border: '2px solid var(--tinta)', borderRadius: 6, background: 'var(--papel)' }}>
+              <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                <input className="in" aria-label={`Texto da opção ${i + 1}`} placeholder={`Opção ${i + 1}`} value={o.text[lang] ?? ''}
+                  onChange={(e) => setOpt(i, { text: { ...o.text, [lang]: e.target.value } })} />
+                <select className="in" style={{ width: 150, flex: 'none' }} aria-label={`Destino da opção ${i + 1}`} value={o.goto}
+                  onChange={(e) => setOpt(i, { goto: e.target.value })}>
+                  {!p.scenes.some((s) => s.id === o.goto) && <option value="">— destino —</option>}
+                  {scenes.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+                <button className="mini" aria-label={`Remover opção ${i + 1}`} disabled={c.options.length === 1}
+                  onClick={() => set({ options: c.options.filter((_, j) => j !== i) })}>×</button>
+              </div>
+              {o.if ? (
+                <>
+                  <span className="lab" style={{ margin: 0 }}>Só aparece se</span>
+                  <CondEditor p={p} cond={o.if} onChange={(cond) => setOpt(i, { if: cond })} />
+                  <button className="mini" style={{ alignSelf: 'flex-start' }} onClick={() => dropKey(i, 'if')}>Remover condição</button>
+                </>
+              ) : (
+                <button className="mini" style={{ alignSelf: 'flex-start' }} onClick={() => setOpt(i, { if: newCond(p) })}>+ só aparece se…</button>
+              )}
+              {(o.set ?? []).length > 0 && <span className="lab" style={{ margin: 0 }}>Ao escolher</span>}
+              {(o.set ?? []).map((a, k) => (
+                <AssignRow key={k} p={p} a={a} onChange={(na) => setOpt(i, { set: (o.set ?? []).map((x, j) => (j === k ? na : x)) })}
+                  onRemove={() => ((o.set ?? []).length === 1 ? dropKey(i, 'set') : setOpt(i, { set: (o.set ?? []).filter((_, j) => j !== k) }))} />
+              ))}
+              <button className="mini" style={{ alignSelf: 'flex-start' }} disabled={p.variables.length === 0}
+                onClick={() => setOpt(i, { set: [...(o.set ?? []), newAssign(p)] })}>+ alteração ao escolher</button>
+            </div>
+          ))}
+          <button className="mini" style={{ alignSelf: 'flex-start' }}
+            onClick={() => set({ options: [...c.options, { text: { [lang]: '' }, goto: '' }] })}>+ opção</button>
+        </>
+      );
+    }
   }
 }

@@ -1,5 +1,6 @@
 // Operações puras sobre os comandos de uma cena (criar, mudar, mover, duplicar, excluir, pendências).
 
+import { condVarsExist, defaultAssign, defaultRule, ruleCount } from './conditions';
 import type { Command, CommandType, Project } from './types';
 import { uid } from './util';
 
@@ -23,9 +24,9 @@ export const COMMAND_KINDS: CommandKind[] = [
   { id: 'music', label: 'Música', group: 'Áudio', color: '#A99BC9', editable: true },
   { id: 'ambient', label: 'Som ambiente', group: 'Áudio', color: '#A99BC9', editable: true },
   { id: 'sfx', label: 'Efeito sonoro', group: 'Áudio', color: '#A99BC9', editable: true },
-  { id: 'choice', label: 'Escolha', group: 'Lógica', color: '#EBC25B', editable: false },
-  { id: 'set', label: 'Definir variável', group: 'Lógica', color: '#E5876A', editable: false },
-  { id: 'if', label: 'Condição (se/senão)', group: 'Lógica', color: '#A99BC9', editable: false },
+  { id: 'choice', label: 'Escolha', group: 'Lógica', color: '#EBC25B', editable: true },
+  { id: 'set', label: 'Definir variável', group: 'Lógica', color: '#E5876A', editable: true },
+  { id: 'if', label: 'Condição (se/senão)', group: 'Lógica', color: '#A99BC9', editable: true },
   { id: 'goto', label: 'Ir para cena', group: 'Lógica', color: SAND, editable: true },
   { id: 'fx', label: 'Efeito de tela', group: 'Efeitos', color: SAND, editable: true },
   { id: 'curtain', label: 'Transição (cortina)', group: 'Efeitos', color: SAND, editable: true },
@@ -48,8 +49,8 @@ export function newCommand(p: Project, t: CommandType): Command {
     case 'ambient': return { id, t, action: 'play', asset: null, fade: 1 };
     case 'sfx': return { id, t, asset: null };
     case 'choice': return { id, t, options: [{ text: { [p.defaultLanguage]: '' }, goto: '' }] };
-    case 'set': return { id, t, assign: { var: p.variables[0]?.id ?? '', op: '=', value: 0 } };
-    case 'if': return { id, t, cond: { all: [] }, then: '', else: null };
+    case 'set': return { id, t, assign: defaultAssign(p.variables[0]) };
+    case 'if': return { id, t, cond: { all: p.variables[0] ? [defaultRule(p.variables[0])] : [] }, then: '', else: null };
     case 'goto': return { id, t, scene: '' };
     case 'fx': return { id, t, effect: 'shake', duration: 0.5 };
     case 'curtain': return { id, t, kind: 'fade', duration: 1 };
@@ -122,6 +123,19 @@ export function commandProblem(p: Project, c: Command): string | null {
     case 'ambient': return c.action === 'play' && !hasAsset(c.asset) ? 'Escolha o arquivo de áudio.' : null;
     case 'sfx': return hasAsset(c.asset) ? null : 'Escolha o arquivo de áudio.';
     case 'goto': return p.scenes.some((s) => s.id === c.scene) ? null : 'Escolha a cena de destino.';
+    case 'set': return p.variables.some((v) => v.id === c.assign.var) ? null : 'Escolha a variável.';
+    case 'if':
+      if (ruleCount(c.cond) === 0 || !condVarsExist(p, c.cond)) return 'A condição precisa de ao menos uma regra com variável.';
+      if (!p.scenes.some((s) => s.id === c.then)) return 'Escolha a cena do “se”.';
+      return c.else !== null && !p.scenes.some((s) => s.id === c.else) ? 'Escolha a cena do “senão” (ou tire o senão).' : null;
+    case 'choice': {
+      const i = c.options.findIndex((o) => !Object.values(o.text).some((t) => t.trim()));
+      if (i >= 0) return `A opção ${i + 1} está sem texto.`;
+      const j = c.options.findIndex((o) => !p.scenes.some((s) => s.id === o.goto));
+      if (j >= 0) return `Escolha o destino da opção ${j + 1}.`;
+      const k = c.options.findIndex((o) => o.if && (ruleCount(o.if) === 0 || !condVarsExist(p, o.if)));
+      return k >= 0 ? `A condição da opção ${k + 1} precisa de ao menos uma regra com variável.` : null;
+    }
     default: return null;
   }
 }

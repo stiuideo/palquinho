@@ -67,3 +67,29 @@ test('pendências: o que falta escolher em cada comando', () => {
   const r = addCommand(q, q.start, 'bg');
   expect(sceneProblemCount(r.project, q.start)).toBe(1);
 });
+
+test('pendências da lógica: definir variável, condição e escolha', async () => {
+  const { addVariable } = await import('../src/shared/variables');
+  const empty = createBlankProject('T');
+  // sem variáveis: "definir" e "se" ficam pendentes
+  const s0 = addCommand(empty, empty.start, 'set');
+  expect(commandProblem(s0.project, s0.project.scenes[0]!.commands[0]!)).toMatch(/variável/);
+  const i0 = addCommand(empty, empty.start, 'if');
+  expect(commandProblem(i0.project, i0.project.scenes[0]!.commands[0]!)).toMatch(/ao menos uma regra/);
+
+  const v = addVariable(empty);
+  const get = (t: Parameters<typeof addCommand>[2], patch: Record<string, unknown> = {}) => {
+    const r = addCommand(v.project, v.project.start, t);
+    const z = updateCommand(r.project, v.project.start, r.id, patch);
+    return commandProblem(z, z.scenes[0]!.commands[0]!);
+  };
+  expect(get('set')).toBeNull();
+  expect(get('if')).toMatch(/cena do “se”/); // já nasce com uma regra, falta o destino
+  expect(get('if', { then: v.project.start })).toBeNull();
+  expect(get('if', { then: v.project.start, else: '' })).toMatch(/“senão”/);
+  expect(get('if', { then: v.project.start, cond: { all: [] } })).toMatch(/ao menos uma regra/);
+  expect(get('choice')).toMatch(/opção 1 está sem texto/);
+  expect(get('choice', { options: [{ text: { 'pt-BR': 'Sim' }, goto: '' }] })).toMatch(/destino da opção 1/);
+  expect(get('choice', { options: [{ text: { 'pt-BR': 'Sim' }, goto: v.project.start }] })).toBeNull();
+  expect(get('choice', { options: [{ text: { 'pt-BR': 'Sim' }, goto: v.project.start, if: { all: [] } }] })).toMatch(/condição da opção 1/);
+});

@@ -106,3 +106,64 @@ test('a chave Roteiro avisa que vem depois; falas sem personagem mostram a pend�
   await page.getByRole('button', { name: 'Roteiro' }).click();
   await expect(page.getByText('chega na fatia 5')).toBeVisible();
 });
+
+test('lógica: definir variável, condição e escolha com condição e alterações', async ({ page }) => {
+  await newProject(page, 'logica');
+  await tab(page, 'Variáveis').click();
+  await page.getByRole('button', { name: '+ Criar a primeira variável' }).click();
+  await page.locator('#var-name').fill('afinidade');
+  await page.getByRole('button', { name: '+ Variável' }).click();
+  await page.locator('#var-name').fill('inventario');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('list');
+  await tab(page, 'Mapa').click();
+  await page.getByRole('button', { name: '+ Cena' }).click();
+  await page.getByRole('button', { name: 'Cena Início', exact: true }).click();
+
+  // Definir variável: afinidade soma 1.
+  await add(page, 'Definir variável');
+  const set = cards(page).nth(0);
+  await set.getByLabel('Operação', { exact: true }).selectOption({ label: 'soma' });
+  await set.getByLabel('Valor', { exact: true }).fill('1');
+
+  // Escolha com duas opções; a 2ª só aparece com a condição e altera o inventário.
+  await add(page, 'Escolha');
+  const ch = cards(page).nth(1);
+  await expect(page.getByRole('note')).toContainText('opção 1 está sem texto');
+  await ch.getByLabel('Texto da opção 1').fill('Ajudar');
+  await ch.getByLabel('Destino da opção 1').selectOption({ label: 'Nova cena 1' });
+  await ch.getByRole('button', { name: '+ opção' }).click();
+  await ch.getByLabel('Texto da opção 2').fill('Ir embora');
+  await ch.getByLabel('Destino da opção 2').selectOption({ label: 'Nova cena 1' });
+  const opt2 = ch.locator('[data-option="2"]');
+  await opt2.getByRole('button', { name: '+ só aparece se…' }).click();
+  await opt2.getByLabel('Valor da regra').fill('3');
+  await opt2.getByLabel('Comparação').selectOption({ label: 'maior ou igual a' });
+  await opt2.getByRole('button', { name: '+ alteração ao escolher' }).click();
+  await opt2.getByLabel('Variável', { exact: true }).selectOption({ label: 'inventario' });
+  await opt2.getByLabel('Valor', { exact: true }).fill('chave');
+  await expect(page.getByRole('note')).toHaveCount(0);
+
+  // Condição se/senão, com um grupo "ou" e a descrição em palavras.
+  await add(page, 'Condição (se/senão)');
+  const iff = cards(page).nth(2);
+  await expect(iff.getByRole('note')).toContainText('cena do “se”');
+  await iff.getByRole('button', { name: '+ grupo' }).click();
+  await iff.getByLabel('Combinar regras').nth(1).selectOption('any');
+  await iff.getByLabel('Se valer, vai para').selectOption({ label: 'Nova cena 1' });
+  await iff.getByRole('button', { name: '+ senão vai para…' }).click();
+  await iff.getByLabel('Senão, vai para').selectOption({ label: 'Início' });
+  await expect(iff.locator('.cmd-words')).toContainText('afinidade == 0 e afinidade == 0');
+  await expect(page.getByRole('note')).toHaveCount(0);
+
+  await save(page);
+  const p = await readProjectFile(page, 'logica');
+  const [a, b, c] = p.scenes[0].commands;
+  const [va, vi] = p.variables;
+  expect(a).toMatchObject({ t: 'set', assign: { var: va.id, op: '+=', value: 1 } });
+  expect(b.options[0]).toMatchObject({ goto: p.scenes[1].id });
+  expect(b.options[1]).toMatchObject({
+    if: { all: [{ var: va.id, op: '>=', value: 3 }] },
+    set: [{ var: vi.id, op: '+=', value: 'chave' }],
+  });
+  expect(c).toMatchObject({ t: 'if', then: p.scenes[1].id, else: p.start, cond: { all: [{ var: va.id }, { any: [{ var: va.id }] }] } });
+});
