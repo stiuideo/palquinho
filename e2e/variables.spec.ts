@@ -29,12 +29,12 @@ test('criar variáveis dos 4 tipos, validar nome e salvar', async ({ page }) => 
   await name.fill('Afinidade');
   await expect(page.getByRole('alert')).toContainText('Já existe');
   await name.fill('ajudou_ana');
-  await page.getByLabel('Tipo').selectOption('boolean');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('boolean');
   await page.getByLabel('Valor inicial').selectOption('v');
 
   await page.getByRole('button', { name: '+ Variável' }).click();
   await name.fill('inventario');
-  await page.getByLabel('Tipo').selectOption('list');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('list');
   await page.getByLabel('Novo item').fill('chave');
   await page.getByLabel('Novo item').press('Enter');
   await page.getByLabel('Novo item').fill('mapa');
@@ -43,7 +43,7 @@ test('criar variáveis dos 4 tipos, validar nome e salvar', async ({ page }) => 
 
   await page.getByRole('button', { name: '+ Variável' }).click();
   await name.fill('nome_jogador');
-  await page.getByLabel('Tipo').selectOption('text');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('text');
   await page.getByLabel('Valor inicial').fill('Eu');
 
   await save(page);
@@ -91,7 +91,7 @@ test('o tipo trava enquanto a variável é usada, e excluir limpa os usos', asyn
   await page.getByRole('button', { name: 'Abrir projeto…' }).click();
   await page.getByTestId('save-state').waitFor();
   await tab(page, 'Variáveis').click();
-  await expect(page.getByLabel('Tipo')).toBeDisabled();
+  await expect(page.getByLabel('Tipo', { exact: true })).toBeDisabled();
   await expect(page.getByRole('region', { name: 'Variáveis' }).getByText('Início', { exact: true })).toBeVisible(); // "Usada em"
   await page.getByRole('button', { name: 'Excluir variável' }).click();
   await page.getByRole('button', { name: 'Excluir', exact: true }).click();
