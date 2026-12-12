@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  addCommand, COMMAND_KINDS, commandProblem, deleteCommand, duplicateCommand, kindOf, moveCommand, sceneProblemCount, updateCommand,
+  addCommand, COMMAND_KINDS, commandProblem, commandSummary, deleteCommand, duplicateCommand, kindOf, moveCommand, sceneProblemCount, updateCommand,
 } from '../../shared/commands';
 import type { CommandType, Scene } from '../../shared/types';
 import { editor, useEditor } from '../store';
@@ -15,6 +15,9 @@ export function CommandList({ scene }: { scene: Scene }) {
   const [type, setType] = useState<CommandType>('say');
   const pending = sceneProblemCount(project, scene.id);
   const at = useEditor((s) => s.previewAt);
+  const collapsed = useEditor((s) => s.collapsed);
+  const allIds = scene.commands.map((c) => c.id);
+  const allCollapsed = allIds.length > 0 && allIds.every((id) => collapsed.has(id));
   const shown = at === null ? scene.commands.length - 1 : at;
 
   const onDelete = async (id: string, label: string) => {
@@ -31,18 +34,29 @@ export function CommandList({ scene }: { scene: Scene }) {
       <div className="row" style={{ gap: 8 }}>
         <span className="lab" style={{ margin: 0 }}>{scene.commands.length} {scene.commands.length === 1 ? 'comando' : 'comandos'}</span>
         {pending > 0 && <span className="chip" style={{ ['--bg' as string]: '#F4B8C0' }}>{pending} {pending === 1 ? 'pendência' : 'pendências'}</span>}
+        <span style={{ flex: 1 }} />
+        {scene.commands.length > 1 && (
+          <button className="mini" onClick={() => editor.toggleCollapsed(allIds, !allCollapsed)}>{allCollapsed ? 'Expandir todos' : 'Recolher todos'}</button>
+        )}
       </div>
       {scene.commands.length === 0 && <div className="panel-soon">Esta cena ainda não tem comandos. Escolha um tipo abaixo e clique em Adicionar.</div>}
       {scene.commands.map((c, i) => {
         const kind = kindOf(c.t);
         const problem = commandProblem(project, c);
+        const closed = collapsed.has(c.id);
         return (
           <div key={c.id} className="pc cmd" data-cmd={c.t} data-current={i === shown} style={{ ['--bg' as string]: 'var(--marfim)' }}
             onClickCapture={() => editor.setPreviewAt(i === scene.commands.length - 1 ? null : i)}
             onFocusCapture={() => editor.setPreviewAt(i === scene.commands.length - 1 ? null : i)}>
             <div className="cmd-head">
-              <span className="chip" style={{ ['--bg' as string]: kind.color }}>{kind.label}</span>
-              <span className="hint" style={{ fontSize: 12, flex: 1 }}>#{i + 1}</span>
+              <button className="cmd-toggle" aria-expanded={!closed} aria-label={`${closed ? 'Expandir' : 'Recolher'} ${kind.label} ${i + 1}`}
+                onClick={() => editor.toggleCollapsed([c.id])}>
+                <span className="cmd-arrow" aria-hidden>{closed ? '▸' : '▾'}</span>
+                <span className="chip" style={{ ['--bg' as string]: kind.color }}>{kind.label}</span>
+                <span className="hint" style={{ fontSize: 12 }}>#{i + 1}</span>
+                {closed && <span className="cmd-summary" data-testid="cmd-summary">{commandSummary(project, c)}</span>}
+                {closed && problem && <span className="chip" style={{ ['--bg' as string]: '#F4B8C0' }}>pendência</span>}
+              </button>
               <button className="mini" aria-label={`Mover ${kind.label} ${i + 1} para cima`} disabled={i === 0}
                 onClick={() => editor.edit((p) => moveCommand(p, scene.id, c.id, -1))}>↑</button>
               <button className="mini" aria-label={`Mover ${kind.label} ${i + 1} para baixo`} disabled={i === scene.commands.length - 1}
@@ -51,10 +65,12 @@ export function CommandList({ scene }: { scene: Scene }) {
                 onClick={() => editor.edit((p) => duplicateCommand(p, scene.id, c.id).project)}>Duplicar</button>
               <button className="mini" aria-label={`Excluir ${kind.label} ${i + 1}`} onClick={() => onDelete(c.id, kind.label)}>Excluir</button>
             </div>
-            {problem && <div className="cmd-warn" role="note">{problem}</div>}
-            <div className="cmd-body">
-              <CommandForm p={project} c={c} set={(patch) => editor.edit((p) => updateCommand(p, scene.id, c.id, patch))} />
-            </div>
+            {!closed && problem && <div className="cmd-warn" role="note">{problem}</div>}
+            {!closed && (
+              <div className="cmd-body">
+                <CommandForm p={project} c={c} set={(patch) => editor.edit((p) => updateCommand(p, scene.id, c.id, patch))} />
+              </div>
+            )}
           </div>
         );
       })}

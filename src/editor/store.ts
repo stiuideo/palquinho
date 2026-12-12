@@ -20,11 +20,13 @@ export interface EditorState {
   previewAt: number | null;
   /** Modo foco: a cena ocupa a tela toda. */
   focus: boolean;
+  /** Ids dos comandos com o card recolhido. */
+  collapsed: ReadonlySet<string>;
 }
 
 export type Tab = 'mapa' | 'elenco' | 'variaveis';
 
-const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null, previewAt: null, focus: false };
+const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null, previewAt: null, focus: false, collapsed: new Set() };
 
 class EditorStore {
   private state: EditorState = empty;
@@ -70,6 +72,14 @@ class EditorStore {
   }
   setPreviewAt(i: number | null) {
     if (i !== this.state.previewAt) this.set({ previewAt: i });
+  }
+  toggleCollapsed(ids: string[], collapse?: boolean) {
+    const next = new Set(this.state.collapsed);
+    for (const id of ids) {
+      const to = collapse ?? !next.has(id);
+      if (to) next.add(id); else next.delete(id);
+    }
+    this.set({ collapsed: next });
   }
   setFocus(on: boolean) {
     if (on !== this.state.focus) this.set({ focus: on });

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { Project } from '../src/shared/types';
 import { createBlankProject } from '../src/shared/util';
 import {
-  addVariable, deleteVariable, updateVariable, variableNameProblem, variableUsage,
+  addVariable, deleteVariable, listItems, updateVariable, variableNameProblem, variableUsage,
 } from '../src/shared/variables';
 
 function withVar(): { p: Project; id: string } {
@@ -72,4 +72,17 @@ test('excluir limpa o que usava a variável', () => {
   expect(JSON.stringify(cmds[2])).not.toContain('"if"');
   expect(JSON.stringify(cmds[2])).not.toContain('"set"');
   expect(variableUsage(q, id)).toEqual([]);
+});
+
+test('itens conhecidos de uma lista: valor inicial + o que o projeto já usa', () => {
+  const r = addVariable(createBlankProject('T'));
+  let p = updateVariable(r.project, r.id, { name: 'inventario', type: 'list' });
+  p = updateVariable(p, r.id, { initial: ['chave', 'mapa'] });
+  p.scenes[0]!.commands = [
+    { id: 'a', t: 'set', assign: { var: r.id, op: '+=', value: 'lanterna' } },
+    { id: 'b', t: 'if', cond: { not: { var: r.id, op: 'has', value: 'chave' } }, then: p.start, else: null },
+    { id: 'c', t: 'choice', options: [{ text: { 'pt-BR': 'x' }, goto: p.start, if: { var: r.id, op: 'has', value: 'corda' }, set: [{ var: r.id, op: '-=', value: 'mapa' }] }] },
+  ];
+  expect(listItems(p, r.id)).toEqual(['chave', 'mapa', 'lanterna', 'corda']);
+  expect(listItems(p, 'nada')).toEqual([]);
 });

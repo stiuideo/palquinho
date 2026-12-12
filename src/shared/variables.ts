@@ -120,3 +120,30 @@ export function deleteVariable(p: Project, id: string): Project {
   }));
   return { ...p, scenes, variables: p.variables.filter((v) => v.id !== id) };
 }
+
+/**
+ * Itens que a lista já tem: os do valor inicial mais todos os que o projeto já usa em
+ * alterações ("adiciona/remove") e condições ("tem") dessa variável.
+ */
+export function listItems(p: Project, id: string): string[] {
+  const v = p.variables.find((x) => x.id === id);
+  const out: string[] = Array.isArray(v?.initial) ? [...v.initial] : [];
+  const add = (x: unknown) => {
+    if (typeof x === 'string' && x.trim() && !out.includes(x)) out.push(x);
+  };
+  const cond = (c: Cond): void => {
+    if ('all' in c) c.all.forEach(cond);
+    else if ('any' in c) c.any.forEach(cond);
+    else if ('not' in c) cond(c.not);
+    else if (c.var === id) add(c.value);
+  };
+  const asg = (a?: Assign[]) => a?.forEach((x) => x.var === id && add(x.value));
+  for (const s of p.scenes) {
+    for (const c of s.commands) {
+      if (c.t === 'set') asg([c.assign]);
+      else if (c.t === 'if') cond(c.cond);
+      else if (c.t === 'choice') c.options.forEach((o) => { if (o.if) cond(o.if); asg(o.set); });
+    }
+  }
+  return out;
+}

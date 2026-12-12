@@ -1,6 +1,6 @@
 // Operações puras sobre os comandos de uma cena (criar, mudar, mover, duplicar, excluir, pendências).
 
-import { condVarsExist, defaultAssign, defaultRule, ruleCount } from './conditions';
+import { condVarsExist, defaultAssign, defaultRule, describeAssign, describeCond, ruleCount } from './conditions';
 import type { Command, CommandType, Project } from './types';
 import { uid } from './util';
 
@@ -143,4 +143,33 @@ export function commandProblem(p: Project, c: Command): string | null {
 /** Quantos comandos da cena ainda têm algo a escolher. */
 export function sceneProblemCount(p: Project, sceneId: string): number {
   return p.scenes.find((s) => s.id === sceneId)?.commands.filter((c) => commandProblem(p, c)).length ?? 0;
+}
+
+const cut = (t: string, n = 60) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+
+/** Resumo de uma linha do comando (mostrado quando o card está recolhido). */
+export function commandSummary(p: Project, c: Command): string {
+  const asset = (id: string | null) => p.assets.find((a) => a.id === id)?.name ?? 'sem arquivo';
+  const char = (id: string) => p.characters.find((x) => x.id === id)?.name ?? 'sem personagem';
+  const scene = (id: string | null) => p.scenes.find((s) => s.id === id)?.name || 'sem destino';
+  switch (c.t) {
+    case 'say': {
+      const who = c.who === null ? 'Narrador' : char(c.who);
+      return cut(`${who}: ${c.text[p.defaultLanguage] ?? Object.values(c.text)[0] ?? ''}`);
+    }
+    case 'bg': return `Fundo: ${asset(c.asset)}`;
+    case 'show': return `${char(c.char)} (${c.expression || 'sem expressão'}) em ${c.x}%`;
+    case 'hide': return `${char(c.char)} sai do palco`;
+    case 'expr': return `${char(c.char)} → ${c.expression || 'sem expressão'}`;
+    case 'music': return c.action === 'play' ? `Tocar ${asset(c.asset)}` : 'Parar música';
+    case 'ambient': return c.action === 'play' ? `Tocar ${asset(c.asset)}` : 'Parar som ambiente';
+    case 'sfx': return asset(c.asset);
+    case 'choice': return cut(c.options.map((o) => Object.values(o.text)[0] || '…').join(' · '));
+    case 'set': return describeAssign(p, c.assign);
+    case 'if': return cut(`${describeCond(p, c.cond)} → ${scene(c.then)}`);
+    case 'goto': return `→ ${scene(c.scene)}`;
+    case 'fx': return `${c.effect} ${c.duration}s`;
+    case 'curtain': return `${c.kind} ${c.duration}s`;
+    case 'end': return 'O jogo termina aqui';
+  }
 }

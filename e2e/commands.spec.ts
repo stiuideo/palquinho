@@ -141,7 +141,9 @@ test('lógica: definir variável, condição e escolha com condição e alteraç
   await opt2.getByLabel('Comparação').selectOption({ label: 'maior ou igual a' });
   await opt2.getByRole('button', { name: '+ alteração ao escolher' }).click();
   await opt2.getByLabel('Variável', { exact: true }).selectOption({ label: 'inventario' });
-  await opt2.getByLabel('Valor', { exact: true }).fill('chave');
+  await opt2.getByLabel('Valor', { exact: true }).selectOption('__novo');
+  await opt2.getByLabel('Novo item (Valor)').fill('chave');
+  await opt2.getByLabel('Novo item (Valor)').press('Enter');
   await expect(page.getByRole('note')).toHaveCount(0);
 
   // Condição se/senão, com um grupo "ou" e a descrição em palavras.
@@ -213,4 +215,55 @@ test('prévia do palco acompanha os comandos e o modo foco usa a mesma cena', as
   await page.getByRole('button', { name: 'Modo foco' }).click();
   await focus.getByRole('button', { name: '← Sair do foco' }).click();
   await expect(focus).toHaveCount(0);
+});
+
+test('cards recolhem e expandem; resumo aparece recolhido', async ({ page }) => {
+  await newProject(page, 'recolher');
+  await add(page, 'Fala / narração');
+  await cards(page).first().getByLabel('Texto', { exact: true }).fill('Bom dia!');
+  await add(page, 'Fim do jogo');
+  await expect(cards(page).first().getByLabel('Texto', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Recolher Fala / narração 1' }).click();
+  await expect(cards(page).first().getByLabel('Texto', { exact: true })).toHaveCount(0);
+  await expect(cards(page).first().getByTestId('cmd-summary')).toHaveText('Narrador: Bom dia!');
+  await page.getByRole('button', { name: 'Expandir Fala / narração 1' }).click();
+  await expect(cards(page).first().getByLabel('Texto', { exact: true })).toHaveValue('Bom dia!');
+
+  await page.getByRole('button', { name: 'Recolher todos' }).click();
+  await expect(page.getByTestId('cmd-summary')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Expandir todos' }).click();
+  await expect(page.getByTestId('cmd-summary')).toHaveCount(0);
+});
+
+test('variável do tipo lista: escolhe os itens cadastrados ou cria um novo', async ({ page }) => {
+  await newProject(page, 'itens');
+  await tab(page, 'Variáveis').click();
+  await page.getByRole('button', { name: '+ Criar a primeira variável' }).click();
+  await page.locator('#var-name').fill('inventario');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('list');
+  for (const it of ['chave', 'mapa']) {
+    await page.getByLabel('Novo item', { exact: true }).fill(it);
+    await page.getByRole('button', { name: '+ item' }).click();
+  }
+  await tab(page, 'Mapa').click();
+
+  await add(page, 'Definir variável');
+  const set = cards(page).first();
+  await expect(set.getByLabel('Operação', { exact: true })).toHaveValue('+=');
+  const item = set.getByLabel('Valor', { exact: true });
+  await expect(item.locator('option')).toHaveText(['— item —', 'chave', 'mapa', 'Novo item…']);
+  await item.selectOption('mapa');
+  await expect(item).toHaveValue('mapa');
+
+  // Item novo: digita e passa a existir na lista de escolhas.
+  await item.selectOption('__novo');
+  await set.getByLabel('Novo item (Valor)').fill('lanterna');
+  await set.getByLabel('Novo item (Valor)').press('Enter');
+  await expect(set.getByLabel('Valor', { exact: true })).toHaveValue('lanterna');
+  await expect(set.getByLabel('Valor', { exact: true }).locator('option')).toHaveText(['chave', 'mapa', 'lanterna', 'Novo item…']);
+
+  await save(page);
+  const p = await readProjectFile(page, 'itens');
+  expect(p.scenes[0].commands[0].assign).toMatchObject({ op: '+=', value: 'lanterna' });
 });

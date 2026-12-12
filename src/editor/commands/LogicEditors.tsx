@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { listItems } from '../../shared/variables';
 import { CMP_BY_TYPE, CMP_LABELS, defaultAssign, defaultRule, fromGroup, isGroup, retargetAssign, retargetRule, setOpsFor, toGroup, type Group, type Rule } from '../../shared/conditions';
 import type { Assign, CmpOp, Cond, Project, SetOp, Value, VarType, Variable } from '../../shared/types';
 
@@ -12,7 +14,33 @@ function VarSelect({ vars, value, label, onChange }: { vars: Variable[]; value: 
   );
 }
 
-function ValueInput({ type, value, label, onChange }: { type: VarType; value: Value | undefined; label: string; onChange: (v: Value) => void }) {
+/** Item de lista: escolhe entre os itens já cadastrados ou digita um novo. */
+function ItemPick({ p, varId, value, label, onChange }: { p: Project; varId: string; value: string; label: string; onChange: (v: string) => void }) {
+  const items = listItems(p, varId);
+  const [typing, setTyping] = useState(false);
+  const [draft, setDraft] = useState('');
+  const done = () => {
+    const t = draft.trim();
+    if (t) onChange(t);
+    setTyping(false);
+    setDraft('');
+  };
+  if (typing) {
+    return <input className="in" style={sm} autoFocus aria-label={`Novo item (${label})`} placeholder="novo item" value={draft}
+      onChange={(e) => setDraft(e.target.value)} onBlur={done} onKeyDown={(e) => e.key === 'Enter' && done()} />;
+  }
+  return (
+    <select className="in" style={sm} aria-label={label} value={value} onChange={(e) => (e.target.value === '__novo' ? setTyping(true) : onChange(e.target.value))}>
+      {!items.includes(value) && <option value="">— item —</option>}
+      {value && !items.includes(value) && <option value={value}>{value}</option>}
+      {items.map((it) => <option key={it} value={it}>{it}</option>)}
+      <option value="__novo">Novo item…</option>
+    </select>
+  );
+}
+
+function ValueInput({ p, varId, type, value, label, onChange }: { p: Project; varId: string; type: VarType; value: Value | undefined; label: string; onChange: (v: Value) => void }) {
+  if (type === 'list') return <ItemPick p={p} varId={varId} value={typeof value === 'string' ? value : ''} label={label} onChange={onChange} />;
   if (type === 'number') {
     return <input className="in" style={sm} type="number" aria-label={label} value={typeof value === 'number' ? value : 0}
       onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))} />;
@@ -24,7 +52,7 @@ function ValueInput({ type, value, label, onChange }: { type: VarType; value: Va
       </select>
     );
   }
-  return <input className="in" style={sm} aria-label={label} placeholder={type === 'list' ? 'item' : 'texto'} value={typeof value === 'string' ? value : ''}
+  return <input className="in" style={sm} aria-label={label} placeholder="texto" value={typeof value === 'string' ? value : ''}
     onChange={(e) => onChange(e.target.value)} />;
 }
 
@@ -77,7 +105,7 @@ function RuleRow({ p, r, onChange, onRemove }: { p: Project; r: Rule; onChange: 
           <select className="in" style={sm} aria-label="Comparação" value={r.op} onChange={(e) => onChange({ ...r, op: e.target.value as CmpOp })}>
             {CMP_BY_TYPE[v.type].map((o) => <option key={o} value={o}>{CMP_LABELS[o]}</option>)}
           </select>
-          <ValueInput type={v.type} label="Valor da regra" value={r.value} onChange={(value) => onChange({ ...r, value })} />
+          <ValueInput p={p} varId={v.id} type={v.type} label="Valor da regra" value={r.value} onChange={(value) => onChange({ ...r, value })} />
         </>
       )}
       <button className="mini" aria-label="Remover regra" onClick={onRemove}>×</button>
@@ -97,7 +125,7 @@ export function AssignRow({ p, a, onChange, onRemove }: { p: Project; a: Assign;
           <select className="in" style={sm} aria-label="Operação" value={a.op} onChange={(e) => onChange({ ...a, op: e.target.value as SetOp })}>
             {setOpsFor(v.type).map((o) => <option key={o.op} value={o.op}>{o.label}</option>)}
           </select>
-          {a.op !== 'toggle' && <ValueInput type={v.type} label="Valor" value={a.value} onChange={(value) => onChange({ ...a, value })} />}
+          {a.op !== 'toggle' && <ValueInput p={p} varId={v.id} type={v.type} label="Valor" value={a.value} onChange={(value) => onChange({ ...a, value })} />}
         </>
       )}
       {onRemove && <button className="mini" aria-label="Remover alteração" onClick={onRemove}>×</button>}

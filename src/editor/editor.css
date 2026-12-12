@@ -199,3 +199,6 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .cmd-head .mini { padding: 1px 7px; font-size: 12px; }
 .cmd-head { gap: 4px; flex-wrap: nowrap; }
 .cmd-head .chip { overflow: hidden; text-overflow: ellipsis; }
+.cmd-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; }
+.cmd-arrow { width: 14px; font-size: 12px; }
+.cmd-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--tinta-suave); }
