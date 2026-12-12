@@ -55,7 +55,7 @@ interface Base {
   id: string;
 }
 export type Command =
-  | (Base & { t: 'say'; who: string | null; text: L10n }) // who null = narrador
+  | (Base & { t: 'say'; who: string | null; text: L10n }) // who null = narrador; '' = sem personagem (a escolher)
   | (Base & { t: 'bg'; asset: string | null; transition: BgTransition; duration: number })
   | (Base & { t: 'show'; char: string; expression: string; x: number; y: number; scale: number })
   | (Base & { t: 'hide'; char: string })

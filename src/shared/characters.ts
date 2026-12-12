@@ -112,7 +112,8 @@ const usesChar = (c: Command, id: string) =>
 /**
  * Exclui o personagem.
  * - "remove": os comandos e falas dele saem das cenas.
- * - "keep": tudo fica; as falas viram narração e os demais comandos ficam sem personagem (a escolher).
+ * - "keep": tudo fica, mas sem personagem (who/char = ''): a fala e os comandos esperam você escolher outro.
+ *   Fala sem personagem ('') é diferente de narração (null) de propósito, para o editor poder avisar.
  */
 export function deleteCharacter(p: Project, id: string, mode: 'remove' | 'keep' = 'remove'): Project {
   if (!p.characters.some((c) => c.id === id)) return p;
@@ -124,7 +125,7 @@ export function deleteCharacter(p: Project, id: string, mode: 'remove' | 'keep' 
       commands: mode === 'remove'
         ? s.commands.filter((c) => !usesChar(c, id))
         : s.commands.map((c): Command => {
-            if (c.t === 'say' && c.who === id) return { ...c, who: null };
+            if (c.t === 'say' && c.who === id) return { ...c, who: '' };
             if ((c.t === 'show' || c.t === 'hide' || c.t === 'expr') && c.char === id) return { ...c, char: '' };
             return c;
           }),

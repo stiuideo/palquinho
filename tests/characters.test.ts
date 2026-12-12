@@ -52,12 +52,12 @@ test('uso e exclusão apagando: os comandos do personagem saem, a narração fic
   expect(q.scenes[0]!.commands.map((c) => c.id)).toEqual(['c']);
 });
 
-test('exclusão mantendo: falas viram narração e os outros comandos ficam sem personagem', () => {
+test('exclusão mantendo: falas e comandos ficam sem personagem (a escolher), a narração fica', () => {
   const { p, id } = base();
   const q = deleteCharacter(p, id, 'keep');
   expect(q.characters).toEqual([]);
   expect(q.scenes[0]!.commands).toMatchObject([
-    { id: 'a', t: 'say', who: null, text: { 'pt-BR': 'oi' } },
+    { id: 'a', t: 'say', who: '', text: { 'pt-BR': 'oi' } },
     { id: 'b', t: 'show', char: '' },
     { id: 'c', t: 'say', who: null },
   ]);
@@ -86,4 +86,12 @@ test('mídias: nomes de arquivo seguros e sem repetir', () => {
   const { p, id } = base();
   const s = setExpressionAsset(p, id, 0, 'a1');
   expect(s.characters[0]!.sprites[0]!.asset).toBe('a1');
+});
+
+test('fala sem personagem sobrevive a salvar e abrir', async () => {
+  const { parseProject, serializeProject } = await import('../src/shared/project-file');
+  const { p, id } = base();
+  const q = parseProject(serializeProject(deleteCharacter(p, id, 'keep')));
+  expect(q.scenes[0]!.commands[0]).toMatchObject({ t: 'say', who: '' });
+  expect(q.scenes[0]!.commands[2]).toMatchObject({ t: 'say', who: null });
 });

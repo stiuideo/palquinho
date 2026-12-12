@@ -121,7 +121,7 @@ test('excluir personagem usado: cancelar, manter comandos e falas, ou apagar', a
   await page.getByRole('button', { name: 'Excluir e manter comandos e falas' }).click();
   await save(page);
   const kept = (await readProjectFile(page, 'manter')).scenes[0].commands;
-  expect(kept).toMatchObject([{ id: 'a', t: 'say', who: null }, { id: 'b', t: 'show', char: '' }, { id: 'c' }]);
+  expect(kept).toMatchObject([{ id: 'a', t: 'say', who: '' }, { id: 'b', t: 'show', char: '' }, { id: 'c', t: 'say', who: null }]);
 
   await seed('apagar');
   await page.getByRole('button', { name: 'Excluir e apagar comandos e falas' }).click();

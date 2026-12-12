@@ -54,7 +54,7 @@ function Form({ c }: { c: Character }) {
     const r = await ask({
       title: `Excluir personagem “${c.name}”?`,
       message: uses
-        ? `Ele aparece em ${uses} ${uses === 1 ? 'comando ou fala' : 'comandos e falas'} das cenas. “Manter” deixa tudo nas cenas: as falas viram narração e os outros comandos ficam sem personagem, para você escolher outro. “Apagar” tira esses comandos e falas das cenas.`
+        ? `Ele aparece em ${uses} ${uses === 1 ? 'comando ou fala' : 'comandos e falas'} das cenas. “Manter” deixa tudo nas cenas, mas sem personagem: você escolhe outro depois, e o editor avisa o que ficou pendente. “Apagar” tira esses comandos e falas das cenas.`
         : 'Ele não aparece em nenhuma cena.',
       buttons: uses
         ? [
