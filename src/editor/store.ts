@@ -45,7 +45,7 @@ class EditorStore {
   }
 
   open(project: Project, folder: ProjectFolder) {
-    this.set({ ...empty, project, folder, selectedScene: project.start });
+    this.set({ ...empty, project, folder, selectedScene: project.start, collapsed: this.collapsedFor(project, project.start) });
   }
   close() {
     this.set(empty);
@@ -69,8 +69,19 @@ class EditorStore {
   selectChar(id: string | null) {
     if (id !== this.state.selectedChar) this.set({ selectedChar: id });
   }
+  /** Ao abrir uma cena, todos os comandos dela começam recolhidos (os novos nascem expandidos). */
+  private collapsedFor(project: Project, sceneId: string | null, base: ReadonlySet<string> = new Set()): ReadonlySet<string> {
+    const next = new Set(base);
+    project.scenes.find((s) => s.id === sceneId)?.commands.forEach((c) => next.add(c.id));
+    return next;
+  }
   select(sceneId: string | null) {
-    if (sceneId !== this.state.selectedScene) this.set({ selectedScene: sceneId, previewAt: null, focus: this.state.focus && sceneId !== null });
+    const { project, selectedScene, focus, collapsed } = this.state;
+    if (sceneId === selectedScene) return;
+    this.set({
+      selectedScene: sceneId, previewAt: null, focus: focus && sceneId !== null,
+      collapsed: project ? this.collapsedFor(project, sceneId, collapsed) : collapsed,
+    });
   }
   setPreviewAt(i: number | null) {
     if (i !== this.state.previewAt) this.set({ previewAt: i });

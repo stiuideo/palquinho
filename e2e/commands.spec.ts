@@ -84,6 +84,10 @@ test('montar uma cena em blocos: adicionar, preencher, mover, duplicar, excluir 
   await page.getByRole('button', { name: 'Abrir projeto…' }).click();
   await page.getByTestId('save-state').waitFor();
   await expect(cards(page)).toHaveCount(5);
+  // Ao abrir a cena, os comandos vêm recolhidos, com o resumo.
+  await expect(page.getByTestId('cmd-summary')).toHaveCount(5);
+  await expect(cards(page).nth(2).getByTestId('cmd-summary')).toHaveText('Ana: Você chegou!');
+  await page.getByRole('button', { name: 'Expandir Fala / narração 3' }).click();
   await expect(cards(page).nth(2).getByLabel('Texto', { exact: true })).toHaveValue('Você chegou!');
 });
 
@@ -101,6 +105,8 @@ test('falas sem personagem mostram a pendência', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: 'Abrir projeto…' }).click();
   await page.getByTestId('save-state').waitFor();
+  await expect(cards(page).first().getByTestId('cmd-summary')).toContainText('sem personagem');
+  await page.getByRole('button', { name: 'Expandir Fala / narração 1' }).click();
   await expect(page.getByRole('note')).toContainText('Escolha quem fala.');
   await cards(page).first().getByLabel('Quem fala', { exact: true }).selectOption({ label: 'Narrador' });
   await expect(page.getByRole('note')).toHaveCount(0);
@@ -264,4 +270,17 @@ test('variável do tipo lista: escolhe os itens cadastrados ou cria um novo', as
   await save(page);
   const p = await readProjectFile(page, 'itens');
   expect(p.scenes[0].commands[0].assign).toMatchObject({ op: '+=', value: 'lanterna' });
+});
+
+test('ao abrir outra cena os comandos dela vêm recolhidos; os novos nascem expandidos', async ({ page }) => {
+  await newProject(page, 'abrir');
+  await add(page, 'Fim do jogo');
+  await page.getByRole('button', { name: '+ Cena' }).click();
+  await page.getByRole('button', { name: 'Cena Nova cena 1', exact: true }).click();
+  await add(page, 'Fala / narração');
+  await expect(cards(page).first().getByLabel('Texto', { exact: true })).toBeVisible(); // novo: expandido
+  await page.getByRole('button', { name: 'Cena Início', exact: true }).click();
+  await expect(page.getByTestId('cmd-summary')).toHaveCount(1); // Início: recolhido
+  await page.getByRole('button', { name: 'Cena Nova cena 1', exact: true }).click();
+  await expect(page.getByTestId('cmd-summary')).toHaveCount(1); // volta recolhido
 });
