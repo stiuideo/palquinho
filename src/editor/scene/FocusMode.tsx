@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { startPlay } from '../actions';
 import { updateScene } from '../../shared/scenes';
 import { editor, useEditor } from '../store';
 import { DeleteScene, Exits, SceneBody } from './SceneParts';
@@ -27,6 +28,7 @@ export function FocusMode() {
           <button className="b" style={{ ['--bg' as string]: 'var(--mostarda)' }} onClick={() => editor.setFocus(false)}>← Sair do foco</button>
           <input className="scene-title" aria-label="Nome da cena" value={scene.name}
             onChange={(e) => editor.edit((p) => updateScene(p, scene.id, { name: e.target.value }))} />
+          <button className="mini" style={{ flex: 'none' }} onClick={() => startPlay(scene.id)}>▶ Jogar daqui</button>
         </div>
         <SceneBody scene={scene} />
       </div>

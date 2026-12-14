@@ -41,17 +41,38 @@ export const importImage = (file: File) => importMedia(file, 'image');
 const urls = new Map<string, string>();
 let urlsFolder: unknown = null;
 
+function syncCache(folder: unknown) {
+  if (urlsFolder !== folder) {
+    urls.forEach((u) => URL.revokeObjectURL(u));
+    urls.clear();
+    urlsFolder = folder;
+  }
+}
+
+/** Endereço (blob:) de uma mídia do projeto aberto, ou null se faltar o arquivo. */
+export async function loadMediaUrl(assetId: string | null): Promise<string | null> {
+  const { project, folder } = editor.get();
+  const file = project?.assets.find((a) => a.id === assetId)?.file;
+  if (!file || !folder) return null;
+  syncCache(folder);
+  const cached = urls.get(file);
+  if (cached) return cached;
+  try {
+    const u = URL.createObjectURL(await folder.readMedia(file));
+    urls.set(file, u);
+    return u;
+  } catch {
+    return null;
+  }
+}
+
 /** Endereço (blob:) para mostrar a mídia na tela, ou null enquanto carrega / se faltar o arquivo. */
 export function useMediaUrl(assetId: string | null): string | null {
   const folder = useEditor((s) => s.folder);
   const file = useEditor((s) => s.project?.assets.find((a) => a.id === assetId)?.file ?? null);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (urlsFolder !== folder) {
-      urls.forEach((u) => URL.revokeObjectURL(u));
-      urls.clear();
-      urlsFolder = folder;
-    }
+    syncCache(folder);
     if (!file || !folder) return setUrl(null);
     const cached = urls.get(file);
     if (cached) return setUrl(cached);

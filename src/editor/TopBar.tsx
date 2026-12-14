@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { closeProject, saveProject } from './actions';
+import { closeProject, saveProject, startPlay } from './actions';
 import { useEditor } from './store';
 
 /** Barra superior: menu Arquivo, nome do projeto e estado de salvamento. */
 export function TopBar() {
   const name = useEditor((s) => s.project?.name ?? '');
   const dirty = useEditor((s) => s.dirty);
+  const start = useEditor((s) => s.project?.start ?? '');
   const [menu, setMenu] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -40,6 +41,7 @@ export function TopBar() {
           </div>
         )}
       </div>
+      <button className="mini" style={{ fontSize: 14, padding: '5px 12px', ['--bg' as string]: 'var(--salvia)' }} onClick={() => startPlay(start)}>▶ Jogar</button>
       <span style={{ fontWeight: 700 }} data-testid="project-name">{name}</span>
       <span className="chip" data-testid="save-state" style={{ fontSize: 12, ['--bg' as string]: dirty ? '#F2D88E' : '#DCEBDD' }}>
         {dirty ? '● alterações não salvas' : 'salvo'}

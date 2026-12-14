@@ -8,6 +8,7 @@ import { ScenePanel } from './ScenePanel';
 import { SideNav } from './SideNav';
 import { editor, useEditor } from './store';
 import { TopBar } from './TopBar';
+import { Playtest } from './play/Playtest';
 import { FocusMode } from './scene/FocusMode';
 import { CastTab } from './cast/CastTab';
 import { VariablesTab } from './variables/VariablesTab';
@@ -20,6 +21,7 @@ export function App() {
   const dirty = useEditor((s) => s.dirty);
   const tab = useEditor((s) => s.tab);
   const focus = useEditor((s) => s.focus);
+  const playing = useEditor((s) => s.play !== null);
 
   // Ctrl+S salva.
   useEffect(() => {
@@ -45,6 +47,7 @@ export function App() {
   return (
     <>
       <WobbleFilter />
+      {playing && <Playtest />}
       {hasProject ? (
         <div className="editor">
           <TopBar />

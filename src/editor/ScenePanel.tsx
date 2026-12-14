@@ -1,3 +1,4 @@
+import { startPlay } from './actions';
 import { updateScene } from '../shared/scenes';
 import { Exits, DeleteScene, SceneBody } from './scene/SceneParts';
 import { StagePreview } from './scene/StagePreview';
@@ -25,6 +26,7 @@ export function ScenePanel() {
       <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
         <input className="scene-title" aria-label="Nome da cena" value={scene.name}
           onChange={(e) => editor.edit((p) => updateScene(p, scene.id, { name: e.target.value }))} />
+        <button className="mini" style={{ flex: 'none' }} onClick={() => startPlay(scene.id)}>▶ Jogar daqui</button>
         <button className="mini" style={{ flex: 'none' }} onClick={() => editor.setFocus(true)}>Modo foco</button>
       </div>
       <StagePreview scene={scene} />

@@ -64,3 +64,10 @@ export async function closeProject() {
   }
   editor.close();
 }
+
+/** Abre o playtest a partir de uma cena (aplica antes o roteiro aberto). */
+export function startPlay(from: string) {
+  const r = flushScript();
+  if (!r.ok) notify(`O roteiro tem erro na linha ${errorLines(r.errors)}: o jogo roda sem essas linhas.`, true);
+  editor.setPlay({ from });
+}
