@@ -212,3 +212,6 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .script-help th { text-align: left; padding: 3px 8px 3px 0; white-space: nowrap; vertical-align: top; }
 .script-help td { padding: 3px 0; }
 .script-help code { font-family: 'Courier Prime', monospace; }
+.script-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 2.5px solid var(--tinta); border-radius: 8px; background: var(--marfim); }
+.script-sug { padding: 2px 10px; border: 2px solid var(--tinta); border-radius: 14px; background: var(--papel); cursor: pointer; font: 700 13px 'Courier Prime', monospace; }
+.script-sug[data-selected="true"] { background: var(--mostarda); }

@@ -65,3 +65,41 @@ test('salvar aplica o roteiro aberto', async ({ page }) => {
   const p = await readProjectFile(page, 'salvar');
   expect(p.scenes[0].commands.map((c: { t: string }) => c.t)).toEqual(['expr', 'say', 'set']);
 });
+
+test('Tab completa nomes, comandos e variáveis', async ({ page }) => {
+  await withAna(page, 'tab');
+  await tab(page, 'Variáveis').click();
+  await page.getByRole('button', { name: '+ Criar a primeira variável' }).click();
+  await page.locator('#var-name').fill('afinidade');
+  await tab(page, 'Mapa').click();
+  await page.getByRole('button', { name: 'Roteiro' }).click();
+
+  const s = script(page);
+  await s.focus();
+  await s.pressSequentially('an');
+  await expect(page.getByRole('option', { name: 'Ana' })).toBeVisible();
+  await s.press('Tab');
+  await expect(s).toHaveValue('Ana: ');
+  await s.pressSequentially('Oi!\n[fu');
+  await expect(page.getByRole('listbox', { name: 'Sugestões do roteiro' })).toBeVisible();
+  await s.press('Tab');
+  await expect(s).toHaveValue('Ana: Oi!\n[fundo ');
+  await s.press('Escape'); // fecha só as sugestões
+  await s.press('Control+a');
+  await s.pressSequentially('~ af');
+  await s.press('Tab');
+  await s.pressSequentially(' ');
+  await expect(page.getByRole('option', { name: '+=' })).toBeVisible();
+  await s.pressSequentially('+= 1');
+  await expect(s).toHaveValue('~ afinidade += 1');
+
+  // Clique escolhe outra sugestão; sem sugestão, Tab sai do campo.
+  await s.press('Control+a');
+  await s.pressSequentially('[m');
+  await page.getByRole('option', { name: '[música' }).click();
+  await expect(s).toHaveValue('[música ');
+  await s.press('Control+a');
+  await s.pressSequentially('texto qualquer sem sugestão zzz');
+  await s.press('Tab');
+  await expect(s).not.toBeFocused();
+});

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { completeAt } from '../../shared/script/complete';
 import { parseScript, reuseIds, type ScriptProblem } from '../../shared/script/parse';
 import { sceneToScript } from '../../shared/script/serialize';
 import type { Scene } from '../../shared/types';
-import { editor } from '../store';
+import { editor, useEditor } from '../store';
 import { ScriptHelp } from './ScriptHelp';
 import { drafts, setActiveScript, type FlushResult } from './scriptSession';
 
@@ -24,6 +25,55 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef(text);
   textRef.current = text;
+
+  // Sugestões do Tab
+  const project = useEditor((s) => s.project)!;
+  const [cursor, setCursor] = useState(0);
+  const [sel, setSel] = useState(0);
+  const [explicit, setExplicit] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const pendingCursor = useRef<number | null>(null);
+  const comp = useMemo(() => completeAt(project, text, cursor), [project, text, cursor]);
+  const fragLen = comp ? comp.to - comp.from : 0;
+  const showing = focused && !!comp && !dismissed && (comp.expecting || fragLen > 0 || explicit);
+  const compKey = comp ? comp.items.map((i) => i.insert).join('|') : '';
+  useEffect(() => setSel(0), [compKey]);
+  useLayoutEffect(() => {
+    if (pendingCursor.current !== null && area.current) {
+      area.current.setSelectionRange(pendingCursor.current, pendingCursor.current);
+      setCursor(pendingCursor.current);
+      pendingCursor.current = null;
+    }
+  }, [text]);
+  const accept = (i: number) => {
+    if (!comp) return;
+    const item = comp.items[i];
+    if (!item) return;
+    const t = textRef.current;
+    pendingCursor.current = comp.from + item.insert.length;
+    setText(t.slice(0, comp.from) + item.insert + t.slice(comp.to));
+    setExplicit(false);
+    setDismissed(false);
+    area.current?.focus();
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // Sem nada para completar, o Tab segue o caminho normal do navegador (sair do campo).
+      const c = completeAt(editor.get().project!, e.currentTarget.value, e.currentTarget.selectionStart);
+      if (!c) return;
+      e.preventDefault();
+      if (showing) accept(sel);
+      else { setExplicit(true); setDismissed(false); }
+    } else if (showing && e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const n = comp!.items.length;
+      setSel((sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+    } else if (showing && e.key === 'Escape') {
+      e.preventDefault();
+      e.nativeEvent.stopPropagation(); // não sai do modo foco
+      setDismissed(true);
+    }
+  };
 
   const apply = useCallback((force = false, cursorLine?: number): FlushResult => {
     const p = editor.get().project;
@@ -61,6 +111,7 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
   const track = () => {
     const el = area.current;
     if (!el) return;
+    setCursor(el.selectionStart);
     const l = lineAt(el.value, el.selectionStart);
     if (l !== line) {
       setLine(l);
@@ -83,10 +134,20 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <textarea ref={area} className="in script" aria-label="Roteiro da cena" spellCheck={false} rows={rows} value={text}
         placeholder={'Ana: Oi! Você chegou.\n[fundo Sala de aula]\n? Ajudar -> Outra cena'}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => { setText(e.target.value); setCursor(e.target.selectionStart); setDismissed(false); setExplicit(false); }}
+        onKeyDown={onKeyDown}
         onKeyUp={track} onClick={track} onSelect={track}
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); apply(); }} />
+      {showing && comp && (
+        <div className="script-suggest" role="listbox" aria-label="Sugestões do roteiro">
+          {comp.items.map((it, i) => (
+            <button key={it.insert} role="option" aria-selected={i === sel} className="script-sug" data-selected={i === sel}
+              onMouseDown={(ev) => ev.preventDefault()} onClick={() => accept(i)}>{it.label}</button>
+          ))}
+          <span className="hint" style={{ fontSize: 12 }}>Tab completa · Alt+↑↓ escolhe · Esc fecha</span>
+        </div>
+      )}
       {shown.length > 0 && (
         <div className="script-errors" role="list" aria-label="Erros do roteiro">
           {shown.map((e, i) => (
