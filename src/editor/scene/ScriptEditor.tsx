@@ -75,7 +75,9 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
     }
   };
 
+  const [session] = useState(() => editor.get().session);
   const apply = useCallback((force = false, cursorLine?: number): FlushResult => {
+    if (editor.get().session !== session) return { ok: true, errors: [] }; // outro projeto foi aberto
     const p = editor.get().project;
     const sc = p?.scenes.find((s) => s.id === scene.id);
     if (!p || !sc) return { ok: true, errors: [] };
@@ -98,7 +100,17 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
     }
     if (force) setText(sceneToScript(editor.get().project!, scene.id));
     return { ok: true, errors: [] };
-  }, [scene.id]);
+  }, [scene.id, session]);
+
+  // Desfazer/refazer: o texto passa a mostrar a cena como ela ficou.
+  const historyRev = useEditor((s) => s.historyRev);
+  const firstRev = useRef(historyRev);
+  useEffect(() => {
+    if (historyRev === firstRev.current) return;
+    drafts.delete(scene.id);
+    setErrors([]);
+    setText(sceneToScript(editor.get().project!, scene.id));
+  }, [historyRev, scene.id]);
 
   useEffect(() => {
     setActiveScript(apply);
@@ -132,7 +144,7 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <textarea ref={area} className="in script" aria-label="Roteiro da cena" spellCheck={false} rows={rows} value={text}
+      <textarea ref={area} className="in script" data-native-undo aria-label="Roteiro da cena" spellCheck={false} rows={rows} value={text}
         placeholder={'Ana: Oi! Você chegou.\n[fundo Sala de aula]\n? Ajudar -> Outra cena'}
         onChange={(e) => { setText(e.target.value); setCursor(e.target.selectionStart); setDismissed(false); setExplicit(false); }}
         onKeyDown={onKeyDown}

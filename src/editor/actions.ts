@@ -1,10 +1,13 @@
-import { errorLines, flushScript } from './scene/scriptSession';
-// Ações de arquivo do editor: novo, abrir, salvar e fechar.
+// Ações do editor: menu Arquivo (novo, abrir, recentes, salvar, salvar como, fechar),
+// desfazer/refazer e playtest.
 
 import { createBlankProject } from '../shared/util';
-import { createProjectFolder, describeError, openProjectFolder } from './folder';
+import { createProjectFolder, describeError, FolderError, openFolderHandle, openProjectFolder, saveProjectAs as copyToFolder, type ProjectFolder } from './folder';
+import { ensurePermission, forgetRecent, rememberRecent, type Recent } from './recents';
+import { drafts, errorLines, flushScript } from './scene/scriptSession';
 import { editor } from './store';
 import { ask, notify } from './ui/feedback';
+import type { Project } from '../shared/types';
 
 let busy = false;
 async function run(fn: () => Promise<void>) {
@@ -19,55 +22,105 @@ async function run(fn: () => Promise<void>) {
   }
 }
 
-export const newProject = () =>
-  run(async () => {
-    const r = await createProjectFolder((name) => createBlankProject(name));
-    if (r) editor.open(r.project, r.folder);
-  });
+function opened(r: { project: Project; folder: ProjectFolder } | null) {
+  if (!r) return;
+  drafts.clear();
+  editor.open(r.project, r.folder);
+  void rememberRecent(r.folder.handle, r.project.name);
+}
 
-export const openProject = () =>
-  run(async () => {
-    const r = await openProjectFolder();
-    if (r) editor.open(r.project, r.folder);
+export const hasUnsaved = () => editor.get().dirty || drafts.size > 0;
+
+/** Antes de trocar ou fechar o projeto: se há alterações, pergunta. Devolve true para seguir. */
+async function canLeave(): Promise<boolean> {
+  if (!editor.get().project || !hasUnsaved()) return true;
+  const r = await ask({
+    title: 'Salvar as alterações?',
+    message: 'O projeto tem alterações que ainda não foram salvas.',
+    buttons: [
+      { label: 'Cancelar', value: 'cancel' },
+      { label: 'Não salvar', value: 'discard', color: 'var(--coral)' },
+      { label: 'Salvar', value: 'save', color: 'var(--salvia)' },
+    ],
   });
+  if (r === null || r === 'cancel') return false;
+  if (r === 'save') {
+    await saveProject();
+    return !editor.get().dirty; // salvar falhou: não segue
+  }
+  return true;
+}
+
+export const newProject = async () => {
+  if (await canLeave()) await run(async () => opened(await createProjectFolder((name) => createBlankProject(name))));
+};
+
+export const openProject = async () => {
+  if (await canLeave()) await run(async () => opened(await openProjectFolder()));
+};
+
+export const openRecent = async (r: Recent) => {
+  if (!(await canLeave())) return;
+  await run(async () => {
+    if (!(await ensurePermission(r.handle))) throw new FolderError(`Sem permissão para usar a pasta "${r.name}". Tente de novo e permita o acesso.`);
+    try {
+      opened(await openFolderHandle(r.handle));
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'NotFoundError') {
+        await forgetRecent(r);
+        throw new FolderError(`A pasta "${r.name}" não foi encontrada (foi movida ou apagada). Ela saiu da lista de recentes.`);
+      }
+      throw e;
+    }
+  });
+};
+
+/** Aplica o roteiro aberto; avisa se sobrou linha com erro. */
+function flush(what: string) {
+  const r = flushScript();
+  if (!r.ok) notify(`O roteiro tem erro na linha ${errorLines(r.errors)}: ${what}`, true);
+  return r.ok;
+}
 
 export const saveProject = () =>
   run(async () => {
     const { project, folder } = editor.get();
     if (!project || !folder) return;
-    // O roteiro aberto é aplicado antes de salvar; linhas com erro ficam de fora (e avisamos).
-    const r = flushScript();
-    if (!r.ok) notify(`O roteiro tem erro na linha ${errorLines(r.errors)}: essas linhas ainda não foram aplicadas nem salvas.`, true);
+    const ok = flush('essas linhas ainda não foram aplicadas nem salvas.');
     const toSave = editor.get().project!;
     await folder.save(toSave);
     editor.markSaved(toSave);
-    if (r.ok) notify('Projeto salvo.');
+    if (ok) notify('Projeto salvo.');
   });
 
-/** Fecha o projeto; se houver alterações não salvas, pergunta antes. */
+export const saveProjectAs = () =>
+  run(async () => {
+    const { project, folder } = editor.get();
+    if (!project || !folder) return;
+    flush('essas linhas não vão para a cópia.');
+    const r = await copyToFolder(folder, editor.get().project!);
+    if (!r) return;
+    editor.moveTo(r.folder, r.project.name);
+    void rememberRecent(r.folder.handle, r.project.name);
+    notify(`Projeto salvo na pasta "${r.folder.name}". Agora você está trabalhando nela.`);
+  });
+
 export async function closeProject() {
-  if (editor.get().dirty) {
-    const r = await ask({
-      title: 'Salvar as alterações?',
-      message: 'O projeto tem alterações que ainda não foram salvas.',
-      buttons: [
-        { label: 'Cancelar', value: 'cancel' },
-        { label: 'Descartar', value: 'discard', color: 'var(--coral)' },
-        { label: 'Salvar', value: 'save', color: 'var(--salvia)' },
-      ],
-    });
-    if (r === null || r === 'cancel') return;
-    if (r === 'save') {
-      await saveProject();
-      if (editor.get().dirty) return; // salvar falhou: não fecha
-    }
-  }
+  if (!(await canLeave())) return;
+  drafts.clear();
   editor.close();
 }
 
+function step(dir: 'undo' | 'redo') {
+  // O texto do roteiro vira blocos antes; com erro, não dá para desfazer sem perder o texto.
+  if (!flush(`corrija antes de ${dir === 'undo' ? 'desfazer' : 'refazer'}.`)) return;
+  if (dir === 'undo') editor.undo(); else editor.redo();
+}
+export const undo = () => step('undo');
+export const redo = () => step('redo');
+
 /** Abre o playtest a partir de uma cena (aplica antes o roteiro aberto). */
 export function startPlay(from: string) {
-  const r = flushScript();
-  if (!r.ok) notify(`O roteiro tem erro na linha ${errorLines(r.errors)}: o jogo roda sem essas linhas.`, true);
+  flush('o jogo roda sem essas linhas.');
   editor.setPlay({ from });
 }

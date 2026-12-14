@@ -46,7 +46,7 @@ function ListEditor({ items, onChange }: { items: string[]; onChange: (v: string
         {items.length === 0 && <span className="hint">Lista vazia no começo do jogo.</span>}
       </div>
       <div className="row" style={{ gap: 8 }}>
-        <input className="in" aria-label="Novo item" placeholder="novo item" style={{ maxWidth: 200 }} value={novo}
+        <input className="in" data-native-undo aria-label="Novo item" placeholder="novo item" style={{ maxWidth: 200 }} value={novo}
           onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="mini" onClick={add}>+ item</button>
       </div>

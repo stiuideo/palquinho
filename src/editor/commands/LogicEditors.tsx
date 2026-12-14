@@ -26,7 +26,7 @@ function ItemPick({ p, varId, value, label, onChange }: { p: Project; varId: str
     setDraft('');
   };
   if (typing) {
-    return <input className="in" style={sm} autoFocus aria-label={`Novo item (${label})`} placeholder="novo item" value={draft}
+    return <input className="in" data-native-undo style={sm} autoFocus aria-label={`Novo item (${label})`} placeholder="novo item" value={draft}
       onChange={(e) => setDraft(e.target.value)} onBlur={done} onKeyDown={(e) => e.key === 'Enter' && done()} />;
   }
   return (

@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { MapBoard } from './map/MapBoard';
-import { saveProject } from './actions';
-import { drafts } from './scene/scriptSession';
-
-const hasDrafts = () => drafts.size > 0;
+import { hasUnsaved, newProject, openProject, redo, saveProject, saveProjectAs, undo } from './actions';
+import { loadRecents } from './recents';
 import { ScenePanel } from './ScenePanel';
 import { SideNav } from './SideNav';
 import { editor, useEditor } from './store';
@@ -23,12 +21,24 @@ export function App() {
   const focus = useEditor((s) => s.focus);
   const playing = useEditor((s) => s.play !== null);
 
-  // Ctrl+S salva.
+  useEffect(() => void loadRecents(), []);
+
+  // Atalhos do menu Arquivo e do desfazer/refazer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        void saveProject();
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const has = editor.get().project !== null;
+      // Com uma janela aberta por cima (pergunta, playtest), os atalhos esperam.
+      const modal = document.querySelector('[aria-modal="true"]') !== null;
+      const act = (fn: () => unknown) => { e.preventDefault(); if (!modal) void fn(); };
+      if (k === 's' && has) act(e.shiftKey ? saveProjectAs : saveProject);
+      else if (k === 'o') act(openProject);
+      else if (k === 'n') act(newProject); // no Chrome o navegador fica com este atalho; no Electron funciona
+      else if ((k === 'z' || k === 'y') && has) {
+        // Campos com desfazer próprio (como o roteiro) usam o do navegador.
+        if ((e.target as HTMLElement | null)?.closest?.('[data-native-undo]')) return;
+        act(k === 'y' || e.shiftKey ? redo : undo);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -38,7 +48,7 @@ export function App() {
   // O navegador avisa ao fechar a aba com alterações não salvas.
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (editor.get().dirty || hasDrafts()) e.preventDefault();
+      if (hasUnsaved()) e.preventDefault();
     };
     window.addEventListener('beforeunload', onLeave);
     return () => window.removeEventListener('beforeunload', onLeave);

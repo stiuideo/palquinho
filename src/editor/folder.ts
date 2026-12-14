@@ -26,6 +26,10 @@ export interface ProjectFolder {
   writeMedia(fileName: string, data: Blob): Promise<void>;
   /** Lê um arquivo de media/. */
   readMedia(fileName: string): Promise<Blob>;
+  /** Nomes dos arquivos em media/. */
+  listMedia(): Promise<string[]>;
+  /** A pasta em si (guardada nos projetos recentes). */
+  handle: FileSystemDirectoryHandle;
 }
 
 export const folderSupported = () => typeof window.showDirectoryPicker === 'function';
@@ -43,14 +47,17 @@ async function pickFolder(): Promise<FileSystemDirectoryHandle | null> {
   }
 }
 
-async function hasEntry(dir: FileSystemDirectoryHandle, name: string): Promise<boolean> {
-  for await (const key of (dir as unknown as { keys(): AsyncIterable<string> }).keys()) if (key === name) return true;
-  return false;
+async function entries(dir: FileSystemDirectoryHandle): Promise<[string, FileSystemHandle][]> {
+  const out: [string, FileSystemHandle][] = [];
+  for await (const e of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) out.push(e);
+  return out;
 }
+const hasEntry = async (dir: FileSystemDirectoryHandle, name: string) => (await entries(dir)).some(([k]) => k === name);
 
 function handleFolder(dir: FileSystemDirectoryHandle): ProjectFolder {
   return {
     name: dir.name,
+    handle: dir,
     async save(p) {
       const text = serializeProject(p);
       const file = await dir.getFileHandle(PROJECT_FILE, { create: true });
@@ -70,21 +77,41 @@ function handleFolder(dir: FileSystemDirectoryHandle): ProjectFolder {
       const media = await dir.getDirectoryHandle(MEDIA_DIR);
       return (await media.getFileHandle(fileName)).getFile();
     },
+    async listMedia() {
+      const media = await dir.getDirectoryHandle(MEDIA_DIR, { create: true });
+      return (await entries(media)).filter(([, h]) => h.kind === 'file').map(([k]) => k);
+    },
   };
 }
 
-/** Cria um projeto numa pasta escolhida pelo usuário. O projeto recebe o nome da pasta. */
-export async function createProjectFolder(
-  make: (folderName: string) => Project,
-): Promise<{ folder: ProjectFolder; project: Project } | null> {
+/** Pede uma pasta para um projeto novo (sem project.json dentro). */
+async function pickNewFolder(): Promise<ProjectFolder | null> {
   const dir = await pickFolder();
   if (!dir) return null;
   if (await hasEntry(dir, PROJECT_FILE)) {
     throw new FolderError(`A pasta "${dir.name}" já tem um projeto. Use Abrir, ou escolha uma pasta vazia.`);
   }
   await dir.getDirectoryHandle(MEDIA_DIR, { create: true });
-  const folder = handleFolder(dir);
-  const project = make(dir.name);
+  return handleFolder(dir);
+}
+
+/** Salvar como: copia toda a mídia para uma pasta nova e grava o projeto lá, com o nome da pasta. */
+export async function saveProjectAs(from: ProjectFolder, project: Project): Promise<{ folder: ProjectFolder; project: Project } | null> {
+  const folder = await pickNewFolder();
+  if (!folder) return null;
+  for (const file of await from.listMedia()) await folder.writeMedia(file, await from.readMedia(file));
+  const copy = { ...project, name: folder.name };
+  await folder.save(copy);
+  return { folder, project: copy };
+}
+
+/** Cria um projeto numa pasta escolhida pelo usuário. O projeto recebe o nome da pasta. */
+export async function createProjectFolder(
+  make: (folderName: string) => Project,
+): Promise<{ folder: ProjectFolder; project: Project } | null> {
+  const folder = await pickNewFolder();
+  if (!folder) return null;
+  const project = make(folder.name);
   await folder.save(project);
   return { folder, project };
 }
@@ -92,7 +119,11 @@ export async function createProjectFolder(
 /** Abre o projeto de uma pasta escolhida pelo usuário. */
 export async function openProjectFolder(): Promise<{ folder: ProjectFolder; project: Project } | null> {
   const dir = await pickFolder();
-  if (!dir) return null;
+  return dir ? openFolderHandle(dir) : null;
+}
+
+/** Abre o projeto de uma pasta já conhecida (projetos recentes). */
+export async function openFolderHandle(dir: FileSystemDirectoryHandle): Promise<{ folder: ProjectFolder; project: Project }> {
   let text: string;
   try {
     text = await (await (await dir.getFileHandle(PROJECT_FILE)).getFile()).text();

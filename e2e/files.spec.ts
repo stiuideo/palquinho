@@ -56,7 +56,7 @@ test('fechar com alterações não salvas pergunta antes', async ({ page }) => {
   await expect(page.getByTestId('project-name')).toBeVisible();
 
   await fechar();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Novo projeto…' })).toBeVisible();
   expect((await readProjectFile(page, 'fechar')).scenes).toHaveLength(2);
 });

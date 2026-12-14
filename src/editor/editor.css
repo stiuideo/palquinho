@@ -70,6 +70,14 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .welcome h1 { margin: 0; font: 800 56px 'Bricolage Grotesque', sans-serif; }
 .welcome p { margin: 0; font-size: 17px; }
 .welcome .hint { font-size: 14px; }
+.welcome { gap: 32px; flex-wrap: wrap; }
+.recents { --bg: #FAF4E6; width: 420px; max-width: 100%; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.recents-title { font: 800 18px "Bricolage Grotesque", sans-serif; }
+.recent { display: flex; gap: 8px; align-items: center; }
+.recent-open { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid var(--tinta); border-radius: 6px; background: var(--papel); cursor: pointer; font: inherit; color: inherit; }
+.recent-open:hover { background: #fff; }
+.recent-open b { font: 700 16px "Bricolage Grotesque", sans-serif; }
+.recent .hint { font-size: 13px; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .warn { --bg: #F4B8C0; padding: 12px 14px; }
 
