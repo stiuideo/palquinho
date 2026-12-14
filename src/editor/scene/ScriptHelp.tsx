@@ -27,7 +27,7 @@ export function ScriptHelp() {
       )}
       {open && (
         <p className="hint" style={{ fontSize: 12, margin: 0 }}>
-          Tab completa personagens, comandos, variáveis, mídias e cenas (Alt+↑↓ escolhe outra sugestão, Esc fecha).
+          Tab completa personagens, comandos, variáveis, mídias e cenas (Alt+↑↓ escolhe outra sugestão, Esc fecha; sem nada para completar o Tab não faz nada, e Shift+Tab sai do campo).
           Uma linha por comando. Linhas “?” seguidas formam uma escolha; uma linha em branco separa escolhas.
           Use ? no lugar de um nome para deixar a escolher. Comparações: == != &gt; &gt;= &lt; &lt;= tem, não tem; junte com e / ou, agrupe com ( ), inverta com não ( ).
         </p>

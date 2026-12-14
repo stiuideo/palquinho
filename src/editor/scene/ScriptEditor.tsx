@@ -58,10 +58,10 @@ export function ScriptEditor({ scene }: { scene: Scene }) {
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      // Sem nada para completar, o Tab segue o caminho normal do navegador (sair do campo).
+      // Tab nunca tira o cursor do campo (Shift+Tab sai); sem nada para completar, não faz nada.
+      e.preventDefault();
       const c = completeAt(editor.get().project!, e.currentTarget.value, e.currentTarget.selectionStart);
       if (!c) return;
-      e.preventDefault();
       if (showing) accept(sel);
       else { setExplicit(true); setDismissed(false); }
     } else if (showing && e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {

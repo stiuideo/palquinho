@@ -93,7 +93,7 @@ test('Tab completa nomes, comandos e variáveis', async ({ page }) => {
   await s.pressSequentially('+= 1');
   await expect(s).toHaveValue('~ afinidade += 1');
 
-  // Clique escolhe outra sugestão; sem sugestão, Tab sai do campo.
+  // Clique escolhe outra sugestão; sem sugestão, o Tab mantém o cursor no campo.
   await s.press('Control+a');
   await s.pressSequentially('[m');
   await page.getByRole('option', { name: '[música' }).click();
@@ -101,5 +101,8 @@ test('Tab completa nomes, comandos e variáveis', async ({ page }) => {
   await s.press('Control+a');
   await s.pressSequentially('texto qualquer sem sugestão zzz');
   await s.press('Tab');
-  await expect(s).not.toBeFocused();
+  await expect(s).toBeFocused(); // Tab sem sugestão não tira o cursor do campo
+  await expect(s).toHaveValue('texto qualquer sem sugestão zzz');
+  await s.press('Shift+Tab');
+  await expect(s).not.toBeFocused(); // Shift+Tab sai
 });
