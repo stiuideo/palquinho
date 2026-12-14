@@ -202,3 +202,4 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .cmd-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; }
 .cmd-arrow { width: 14px; font-size: 12px; }
 .cmd-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--tinta-suave); }
+.cmd-add { margin-top: 14px; padding-top: 14px; border-top: 2.5px dashed var(--tinta); display: flex; flex-direction: column; gap: 6px; }

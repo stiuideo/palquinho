@@ -74,7 +74,9 @@ export function CommandList({ scene }: { scene: Scene }) {
           </div>
         );
       })}
-      <div className="row" style={{ gap: 8 }}>
+      <div className="cmd-add">
+        <span className="lab" style={{ margin: 0 }}>Adicionar comando</span>
+        <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
         <select className="in" aria-label="Tipo de comando" style={{ flex: 1 }} value={type} onChange={(e) => setType(e.target.value as CommandType)}>
           {GROUPS.map((g) => (
             <optgroup key={g} label={g}>
@@ -84,6 +86,7 @@ export function CommandList({ scene }: { scene: Scene }) {
         </select>
         <button className="b" style={{ ['--bg' as string]: 'var(--mostarda)' }}
           onClick={() => editor.edit((p) => addCommand(p, scene.id, type).project)}>Adicionar</button>
+        </div>
       </div>
     </div>
   );
