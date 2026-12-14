@@ -87,7 +87,7 @@ test('montar uma cena em blocos: adicionar, preencher, mover, duplicar, excluir 
   await expect(cards(page).nth(2).getByLabel('Texto', { exact: true })).toHaveValue('Você chegou!');
 });
 
-test('a chave Roteiro avisa que vem depois; falas sem personagem mostram a pendência', async ({ page }) => {
+test('falas sem personagem mostram a pendência', async ({ page }) => {
   await newProject(page, 'pendencia');
   await page.evaluate(async () => {
     const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('pendencia');
@@ -104,8 +104,6 @@ test('a chave Roteiro avisa que vem depois; falas sem personagem mostram a pend�
   await expect(page.getByRole('note')).toContainText('Escolha quem fala.');
   await cards(page).first().getByLabel('Quem fala', { exact: true }).selectOption({ label: 'Narrador' });
   await expect(page.getByRole('note')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Roteiro' }).click();
-  await expect(page.getByText('chega na fatia 5')).toBeVisible();
 });
 
 test('lógica: definir variável, condição e escolha com condição e alterações', async ({ page }) => {

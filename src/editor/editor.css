@@ -203,3 +203,12 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .cmd-arrow { width: 14px; font-size: 12px; }
 .cmd-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--tinta-suave); }
 .cmd-add { margin-top: 14px; padding-top: 14px; border-top: 2.5px dashed var(--tinta); display: flex; flex-direction: column; gap: 6px; }
+
+/* Roteiro */
+.in.script { font: 400 15px/1.55 'Courier Prime', monospace; resize: vertical; white-space: pre-wrap; }
+.script-errors { display: flex; flex-direction: column; gap: 4px; }
+.script-error { text-align: left; padding: 5px 8px; border: 2px solid var(--tinta); border-radius: 5px; background: #F4B8C0; cursor: pointer; font: 400 13px 'DM Sans', sans-serif; }
+.script-help table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+.script-help th { text-align: left; padding: 3px 8px 3px 0; white-space: nowrap; vertical-align: top; }
+.script-help td { padding: 3px 0; }
+.script-help code { font-family: 'Courier Prime', monospace; }

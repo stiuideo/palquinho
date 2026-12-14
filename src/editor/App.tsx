@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
 import { MapBoard } from './map/MapBoard';
 import { saveProject } from './actions';
+import { drafts } from './scene/scriptSession';
+
+const hasDrafts = () => drafts.size > 0;
 import { ScenePanel } from './ScenePanel';
 import { SideNav } from './SideNav';
-import { useEditor } from './store';
+import { editor, useEditor } from './store';
 import { TopBar } from './TopBar';
 import { FocusMode } from './scene/FocusMode';
 import { CastTab } from './cast/CastTab';
@@ -32,11 +35,12 @@ export function App() {
 
   // O navegador avisa ao fechar a aba com alterações não salvas.
   useEffect(() => {
-    if (!dirty) return;
-    const onLeave = (e: BeforeUnloadEvent) => e.preventDefault();
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (editor.get().dirty || hasDrafts()) e.preventDefault();
+    };
     window.addEventListener('beforeunload', onLeave);
     return () => window.removeEventListener('beforeunload', onLeave);
-  }, [dirty]);
+  }, []);
 
   return (
     <>

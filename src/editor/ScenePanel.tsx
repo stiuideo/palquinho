@@ -8,6 +8,9 @@ export function ScenePanel() {
   const project = useEditor((s) => s.project)!;
   const id = useEditor((s) => s.selectedScene);
   const scene = project.scenes.find((s) => s.id === id);
+  const focus = useEditor((s) => s.focus);
+  // No modo foco a cena é editada só lá (o painel do mapa fica de fora).
+  if (focus) return null;
 
   if (!scene) {
     return (

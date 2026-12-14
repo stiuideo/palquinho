@@ -22,11 +22,13 @@ export interface EditorState {
   focus: boolean;
   /** Ids dos comandos com o card recolhido. */
   collapsed: ReadonlySet<string>;
+  /** Como os comandos da cena são editados. */
+  sceneMode: 'blocos' | 'roteiro';
 }
 
 export type Tab = 'mapa' | 'elenco' | 'variaveis';
 
-const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null, previewAt: null, focus: false, collapsed: new Set() };
+const empty: EditorState = { project: null, folder: null, dirty: false, selectedScene: null, tab: 'mapa', selectedVar: null, selectedChar: null, previewAt: null, focus: false, collapsed: new Set(), sceneMode: 'blocos' };
 
 class EditorStore {
   private state: EditorState = empty;
@@ -80,6 +82,9 @@ class EditorStore {
       if (to) next.add(id); else next.delete(id);
     }
     this.set({ collapsed: next });
+  }
+  setSceneMode(m: 'blocos' | 'roteiro') {
+    if (m !== this.state.sceneMode) this.set({ sceneMode: m });
   }
   setFocus(on: boolean) {
     if (on !== this.state.focus) this.set({ focus: on });

@@ -1,22 +1,37 @@
-import { useState } from 'react';
 import { deleteScene, sceneLinks } from '../../shared/scenes';
 import type { Scene } from '../../shared/types';
 import { CommandList } from '../commands/CommandList';
 import { editor, useEditor } from '../store';
 import { ask, notify } from '../ui/feedback';
+import { ScriptEditor } from './ScriptEditor';
+import { drafts, errorLines, flushScript } from './scriptSession';
 
 /** Chave Blocos | Roteiro e o conteúdo do modo escolhido. */
 export function SceneBody({ scene }: { scene: Scene }) {
-  const [mode, setMode] = useState<'blocos' | 'roteiro'>('blocos');
+  const mode = useEditor((s) => s.sceneMode);
+  const toBlocks = async () => {
+    if (mode === 'blocos') return;
+    const r = flushScript();
+    if (!r.ok) {
+      const lines = errorLines(r.errors);
+      const a = await ask({
+        title: 'O roteiro tem erros',
+        message: `Há erro na linha ${lines}. Se for para Blocos mesmo assim, essas linhas são descartadas e o que elas tinham sai da cena.`,
+        buttons: [{ label: 'Voltar ao roteiro', value: 'stay' }, { label: 'Ir para Blocos mesmo assim', value: 'go', color: 'var(--coral)' }],
+      });
+      if (a !== 'go') return;
+      flushScript(true);
+      drafts.delete(scene.id);
+    }
+    editor.setSceneMode('blocos');
+  };
   return (
     <>
       <div className="seg" role="group" aria-label="Modo de edição">
-        <button aria-pressed={mode === 'blocos'} onClick={() => setMode('blocos')}>Blocos</button>
-        <button aria-pressed={mode === 'roteiro'} onClick={() => setMode('roteiro')}>Roteiro</button>
+        <button aria-pressed={mode === 'blocos'} onClick={toBlocks}>Blocos</button>
+        <button aria-pressed={mode === 'roteiro'} onClick={() => editor.setSceneMode('roteiro')}>Roteiro</button>
       </div>
-      {mode === 'blocos' ? <CommandList scene={scene} /> : (
-        <div className="panel-soon">O modo Roteiro (a cena inteira como texto) chega na fatia 5.</div>
-      )}
+      {mode === 'blocos' ? <CommandList scene={scene} /> : <ScriptEditor key={scene.id} scene={scene} />}
     </>
   );
 }

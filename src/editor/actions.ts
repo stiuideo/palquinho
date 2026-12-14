@@ -1,3 +1,4 @@
+import { errorLines, flushScript } from './scene/scriptSession';
 // Ações de arquivo do editor: novo, abrir, salvar e fechar.
 
 import { createBlankProject } from '../shared/util';
@@ -34,9 +35,13 @@ export const saveProject = () =>
   run(async () => {
     const { project, folder } = editor.get();
     if (!project || !folder) return;
-    await folder.save(project);
-    editor.markSaved(project);
-    notify('Projeto salvo.');
+    // O roteiro aberto é aplicado antes de salvar; linhas com erro ficam de fora (e avisamos).
+    const r = flushScript();
+    if (!r.ok) notify(`O roteiro tem erro na linha ${errorLines(r.errors)}: essas linhas ainda não foram aplicadas nem salvas.`, true);
+    const toSave = editor.get().project!;
+    await folder.save(toSave);
+    editor.markSaved(toSave);
+    if (r.ok) notify('Projeto salvo.');
   });
 
 /** Fecha o projeto; se houver alterações não salvas, pergunta antes. */
