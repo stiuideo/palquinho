@@ -2,6 +2,7 @@
 // tela do jogo e uma função que lê a mídia. Assim dá para testar sem abrir nada.
 
 import type { Project } from './types';
+import { makeZip } from './zip';
 
 export interface ExportInput {
   project: Project;
@@ -84,4 +85,9 @@ export async function buildSingleHtml(input: ExportInput): Promise<string> {
   const media: Record<string, string> = {};
   for (const a of project.assets) media[a.id] = `data:${mimeOf(a.file)};base64,${base64(await input.readMedia(a.file))}`;
   return page(input, project, media);
+}
+
+/** Formato .zip: a mesma pasta, compactada (o itch.io pede assim). */
+export async function buildZipExport(input: ExportInput): Promise<Uint8Array> {
+  return makeZip(await buildFolderExport(input));
 }

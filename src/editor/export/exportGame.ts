@@ -1,6 +1,6 @@
 // Exportar o jogo: escreve numa pasta (formato pasta) ou num arquivo .html (formato único).
 
-import { buildFolderExport, buildSingleHtml, gameProject, type ExportInput } from '../../shared/exporter';
+import { buildFolderExport, buildSingleHtml, buildZipExport, gameProject, type ExportInput } from '../../shared/exporter';
 import type { Project } from '../../shared/types';
 import { FolderError, type ProjectFolder } from '../folder';
 import { playerCss, playerJs } from './bundle';
@@ -54,29 +54,38 @@ export async function exportToFolder(project: Project, folder: ProjectFolder, co
   return dir.name;
 }
 
-/** Formato HTML único. Devolve o nome do arquivo, ou null se a pessoa desistiu. */
-export async function exportSingleFile(project: Project, folder: ProjectFolder): Promise<string | null> {
-  const html = await buildSingleHtml(input(project, folder));
-  const name = `${safeName(project.name)}.html`;
+type FileKind = { ext: 'html' | 'zip'; mime: string; description: string };
+const KINDS: Record<'single' | 'zip', FileKind> = {
+  single: { ext: 'html', mime: 'text/html', description: 'Página HTML' },
+  zip: { ext: 'zip', mime: 'application/zip', description: 'Arquivo .zip' },
+};
+
+/** Formatos de um arquivo só (HTML único ou .zip). Devolve o nome do arquivo, ou null se a pessoa desistiu. */
+export async function exportToFile(kind: 'single' | 'zip', project: Project, folder: ProjectFolder): Promise<string | null> {
+  const k = KINDS[kind];
+  const name = `${safeName(project.name)}.${k.ext}`;
   const save = (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
-  if (!save) {
+  let file: FileSystemFileHandle | null = null;
+  if (save) {
+    try {
+      file = await save({ suggestedName: name, id: 'palquinho-export', types: [{ description: k.description, accept: { [k.mime]: ['.' + k.ext] } }] });
+    } catch (e) {
+      if (isAbort(e)) return null;
+      throw e;
+    }
+  }
+  const data = kind === 'zip' ? await buildZipExport(input(project, folder)) : await buildSingleHtml(input(project, folder));
+  if (!file) {
     // Navegador sem "salvar como": baixa o arquivo.
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.href = URL.createObjectURL(new Blob([data as BlobPart], { type: k.mime }));
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     return name;
   }
-  let file: FileSystemFileHandle;
-  try {
-    file = await save({ suggestedName: name, id: 'palquinho-export', types: [{ description: 'Página HTML', accept: { 'text/html': ['.html'] } }] });
-  } catch (e) {
-    if (isAbort(e)) return null;
-    throw e;
-  }
   const w = await file.createWritable();
-  await w.write(html);
+  await w.write(data as FileSystemWriteChunkType);
   await w.close();
   return file.name;
 }

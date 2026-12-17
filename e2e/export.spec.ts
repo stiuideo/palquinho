@@ -5,8 +5,8 @@ usePickerStub();
 test.beforeEach(async ({ page }) => {
   // "Salvar como" do sistema: grava num arquivo do armazenamento privado do navegador.
   await page.addInitScript(() => {
-    (window as unknown as { showSaveFilePicker: unknown }).showSaveFilePicker = async () =>
-      (await navigator.storage.getDirectory()).getFileHandle('exportado.html', { create: true });
+    (window as unknown as { showSaveFilePicker: unknown }).showSaveFilePicker = async (o: { suggestedName: string }) =>
+      (await navigator.storage.getDirectory()).getFileHandle('exportado.' + o.suggestedName.split('.').pop(), { create: true });
   });
 });
 
@@ -62,6 +62,7 @@ test('exportar em pasta: index.html e mídia; não deixa usar a pasta do projeto
   await story(page, 'exp2');
   await page.getByRole('button', { name: '⇩ Exportar' }).click();
   const dlg = page.getByRole('dialog', { name: 'Exportar jogo' });
+  await dlg.getByRole('button', { name: /^Pasta/ }).click();
   await dlg.getByRole('button', { name: 'Escolher pasta e exportar' }).click();
   await expect(page.getByRole('alert').last()).toContainText('pasta é de um projeto');
 
@@ -72,4 +73,21 @@ test('exportar em pasta: index.html e mídia; não deixa usar a pasta do projeto
   expect(await readText(page, ['jogo-exp2', 'index.html'])).toContain('Olá, jogador.');
   expect((await readText(page, ['jogo-exp2', 'media', 'fundo.png'])).length).toBeGreaterThan(10);
   expect(await readText(page, ['jogo-exp2', 'index.html'])).toContain('media/fundo.png');
+});
+
+test('exportar .zip: arquivo compactado com index.html e a mídia', async ({ page }) => {
+  await story(page, 'exp3');
+  await page.getByRole('button', { name: '⇩ Exportar' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Exportar jogo' });
+  await expect(dlg.getByRole('button', { name: /^\.zip/ })).toHaveAttribute('aria-pressed', 'true');
+  await dlg.getByRole('button', { name: 'Salvar arquivo' }).click();
+  await expect(page.getByRole('status').last()).toContainText('exportado.zip');
+  const info = await page.evaluate(async () => {
+    const f = await (await (await navigator.storage.getDirectory()).getFileHandle('exportado.zip')).getFile();
+    const b = new Uint8Array(await f.arrayBuffer());
+    return { sig: [...b.slice(0, 4)], text: new TextDecoder('latin1').decode(b) };
+  });
+  expect(info.sig).toEqual([0x50, 0x4b, 3, 4]);
+  expect(info.text).toContain('index.html');
+  expect(info.text).toContain('media/fundo.png');
 });

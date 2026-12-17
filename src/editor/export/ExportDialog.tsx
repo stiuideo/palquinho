@@ -4,15 +4,15 @@ import { describeError } from '../folder';
 import { drafts, errorLines, flushScript } from '../scene/scriptSession';
 import { editor, useEditor } from '../store';
 import { ask, notify } from '../ui/feedback';
-import { estimateSizes, exportSingleFile, exportToFolder, formatSize } from './exportGame';
+import { estimateSizes, exportToFile, exportToFolder, formatSize } from './exportGame';
 
-type Kind = 'folder' | 'single';
+type Kind = 'folder' | 'single' | 'zip';
 
 /** Janela de exportar: escolhe o formato e grava o jogo. */
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
   const folder = useEditor((s) => s.folder)!;
-  const [kind, setKind] = useState<Kind>('folder');
+  const [kind, setKind] = useState<Kind>('zip');
   const [sizes, setSizes] = useState<{ folder: number; single: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const problems = project.scenes.reduce((n, s) => n + sceneProblemCount(project, s.id), 0);
@@ -34,7 +34,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           message: 'Arquivos com o mesmo nome serão substituídos (por exemplo, um jogo exportado antes). Continuar?',
           buttons: [{ label: 'Cancelar', value: 'no' }, { label: 'Substituir', value: 'yes', color: 'var(--mostarda)' }],
         })) === 'yes')
-        : await exportSingleFile(p, folder);
+        : await exportToFile(kind, p, folder);
       if (done) {
         notify(kind === 'folder' ? `Jogo exportado na pasta "${done}". Abra o index.html para jogar.` : `Jogo exportado em "${done}".`);
         onClose();
@@ -56,10 +56,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="modal-back" onMouseDown={() => !busy && onClose()}>
-      <div className="pc modal" role="dialog" aria-modal="true" aria-label="Exportar jogo" style={{ width: 520 }} onMouseDown={(e) => e.stopPropagation()}>
+      <div className="pc modal" role="dialog" aria-modal="true" aria-label="Exportar jogo" style={{ width: 640 }} onMouseDown={(e) => e.stopPropagation()}>
         <b className="title">Exportar jogo</b>
         <div className="export-opts">
-          {option('folder', 'Pasta', 'index.html com a mídia ao lado. Bom para publicar (no itch.io, compacte a pasta em .zip).', sizes?.folder)}
+          {option('zip', '.zip', 'A pasta do jogo compactada. Pronto para enviar ao itch.io.', sizes?.folder)}
+          {option('folder', 'Pasta', 'index.html com a mídia ao lado. Bom para testar e publicar no seu site.', sizes?.folder)}
           {option('single', 'HTML único', 'Um arquivo só, com tudo dentro. Bom para mandar para alguém.', sizes?.single)}
         </div>
         {problems > 0 && (
