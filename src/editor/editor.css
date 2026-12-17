@@ -224,43 +224,18 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .script-sug { padding: 2px 10px; border: 2px solid var(--tinta); border-radius: 14px; background: var(--papel); cursor: pointer; font: 700 13px 'Courier Prime', monospace; }
 .script-sug[data-selected="true"] { background: var(--mostarda); }
 
-/* Playtest */
+/* Playtest (a tela do jogo em si vem de src/player/player.css) */
 .play { position: fixed; inset: 0; z-index: 50; background: #1F1C24; color: #F4F1EA; display: flex; flex-direction: column; }
 .play-bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--tinta); }
 .play-warn { padding: 6px 14px; background: #F4B8C0; color: var(--tinta); font-size: 13px; max-height: 96px; overflow: auto; }
 .play-warn ul { margin: 2px 0 0; padding-left: 18px; }
 .play-main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px; align-items: center; justify-content: center; }
-.play-stage { position: relative; container-type: inline-size; width: min(100%, calc((100vh - 140px) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden;
-  background: #34303A; border-radius: 8px; cursor: pointer; user-select: none; }
-.play-bg { position: absolute; inset: 0; background: center / cover no-repeat; }
-.play-bg[data-tr="dissolve"] { animation: pfade var(--bgd) ease both; }
-.play-bg[data-tr="slide-left"] { animation: pslidel var(--bgd) ease both; }
-.play-bg[data-tr="slide-right"] { animation: pslider var(--bgd) ease both; }
-.play-sprite { position: absolute; transform: translateX(-50%); display: flex; align-items: flex-end; pointer-events: none; }
-.play-sprite img { height: 100%; width: auto; max-width: none; object-fit: contain; }
-.play-box { position: absolute; left: 3%; right: 3%; bottom: 4%; padding: 1.6cqw 2.2cqw; display: flex; gap: 1.8cqw; align-items: center;
-  background: rgba(31, 28, 36, .9); border: .25cqw solid #F4F1EA; border-radius: 1.2cqw; min-height: 11cqw; }
-.play-portrait { width: 9cqw; height: 9cqw; object-fit: cover; border-radius: 1cqw; border: .2cqw solid #F4F1EA; }
-.play-name { display: block; font: 800 2.4cqw 'Bricolage Grotesque', sans-serif; filter: brightness(1.5); }
-.play-text { font-size: 2.3cqw; line-height: 1.4; white-space: pre-wrap; }
-.play-choices { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.6cqw; background: rgba(0, 0, 0, .35); }
-.play-choice { min-width: 46cqw; max-width: 80cqw; padding: 1.4cqw 2.4cqw; border: .25cqw solid #F4F1EA; border-radius: 1cqw; background: var(--mostarda); color: var(--tinta); font: 700 2.3cqw 'DM Sans', sans-serif; cursor: pointer; }
-.play-choice:hover { background: #F3D487; }
-.play-black { position: absolute; inset: 0; background: #000; }
-.play-flash { position: absolute; inset: 0; background: #fff; animation: pflash var(--fxd, .5s) ease-out both; pointer-events: none; }
-.play-stage[data-fx="shake"] { animation: pshake var(--fxd, .5s) linear; }
-.play-curtain { position: absolute; inset: 0; background: #000; animation: pcurtain var(--cd) ease-in-out both; pointer-events: none; }
-.play-curtain[data-kind="wipe-left"] { animation-name: pwipel; }
-.play-curtain[data-kind="wipe-right"] { animation-name: pwiper; }
-.play-end { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: rgba(0, 0, 0, .7); font: 800 4cqw 'Bricolage Grotesque', sans-serif; }
-.play-end p { font: 400 1.8cqw 'DM Sans', sans-serif; max-width: 70cqw; margin: 0; }
+.play-screen { position: relative; width: min(100%, calc((100vh - 140px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }
+.play-screen.play-portrait { width: auto; height: min(100%, calc(100vh - 140px)); aspect-ratio: 9 / 16; }
+.play-game { position: absolute; inset: 0; }
+.play-end { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; padding: 20px;
+  background: rgba(0, 0, 0, .7); font: 800 34px 'Bricolage Grotesque', sans-serif; }
+.play-end p { font: 400 16px 'DM Sans', sans-serif; max-width: 70%; margin: 0; }
 .play-vars { width: 240px; flex: none; align-self: flex-start; padding: 12px; background: var(--tinta); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .play-vars div { display: flex; justify-content: space-between; gap: 8px; }
-@keyframes pfade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pslidel { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes pslider { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes pflash { from { opacity: 1; } to { opacity: 0; } }
-@keyframes pshake { 0%, 100% { transform: none; } 20% { transform: translate(-1.2%, .6%); } 40% { transform: translate(1.2%, -.6%); } 60% { transform: translate(-.8%, -.4%); } 80% { transform: translate(.8%, .4%); } }
-@keyframes pcurtain { 0%, 100% { opacity: 0; } 40%, 60% { opacity: 1; } }
-@keyframes pwipel { 0% { transform: translateX(100%); } 40%, 60% { transform: none; } 100% { transform: translateX(-100%); } }
-@keyframes pwiper { 0% { transform: translateX(-100%); } 40%, 60% { transform: none; } 100% { transform: translateX(100%); } }
+.play-bar .mini[aria-pressed="true"] { background: var(--mostarda); }

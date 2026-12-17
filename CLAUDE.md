@@ -17,7 +17,7 @@ Ferramenta pessoal (desktop Windows, Electron + React + TypeScript) para criar v
 - O autor programa pouco: explique decisões em linguagem simples e peça permissão antes de mudanças grandes ou difíceis de desfazer.
 - Respostas curtas (plano gratuito do Claude; respostas longas podem não terminar). Trabalho grande em partes.
 - Desenvolvimento em **fatias pequenas**. Cada fatia: plano curto → construir → testes automáticos → link para o autor testar no navegador → revisão → correções → próxima fatia.
-- Ordem prevista das fatias da fase 1: modelo de dados e salvar; mapa; comandos em blocos; roteiro; elenco, variáveis e condições; playtest; desfazer/refazer e menu Arquivo; exportação; Electron, importação de mídia e instalador.
+- Ordem prevista das fatias da fase 1: modelo de dados e salvar; mapa; comandos em blocos; roteiro; elenco, variáveis e condições; playtest; desfazer/refazer e menu Arquivo; exportação; Electron, importação de mídia, opção de exportar em .zip (pedido do autor) e instalador.
 - Primeiro o editor roda no navegador; o Electron vem por último.
 - O instalador Windows (`Palquinho Setup.exe`, sem assinatura) será gerado pelo GitHub Actions numa máquina Windows.
 

@@ -1,0 +1,7 @@
+/* Fontes do jogo, guardadas junto dele (funciona sem internet).
+   Licença SIL Open Font License; ver LICENSE-*.txt. Origem: Fontsource 5.3.0. */
+@font-face { font-family: 'Fraunces'; font-weight: 500; font-display: swap; src: url('./fraunces-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 700; font-display: swap; src: url('./fraunces-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 800; font-display: swap; src: url('./fraunces-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 400; font-display: swap; src: url('./dm-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 700; font-display: swap; src: url('./dm-sans-latin-700-normal.woff2') format('woff2'); }

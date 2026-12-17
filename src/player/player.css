@@ -1,0 +1,95 @@
+/* Tema padrão do jogo (v1): "papel e tinta", como no protótipo (Game.dc.html).
+   Paisagem e retrato: o palco olha a própria proporção (@container). */
+@import './fonts/fonts.css';
+
+.pq { --tinta: #2A2630; --traco: #34303A; --papel: #FBF3E2; --destaque: #EBC25B;
+  position: relative; overflow: hidden; container-type: size; container-name: palco;
+  color: var(--tinta); font: 15px 'DM Sans', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(rgba(255,255,255,.09) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #27434B 0%, #3E6468 55%, #D9B88B 100%); }
+.pq *, .pq *::before, .pq *::after { box-sizing: border-box; }
+.pq [hidden] { display: none !important; }
+
+.pq-btn { font: 700 15px 'DM Sans', sans-serif; min-height: 44px; padding: 10px 18px; border: 2.5px solid var(--traco); border-radius: 10px;
+  background: var(--papel); color: var(--tinta); box-shadow: 3px 3px 0 var(--traco); cursor: pointer; }
+.pq-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--traco); }
+.pq-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--traco); }
+.pq-btn:focus-visible, .pq-box:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.pq-small { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+
+/* Menu inicial */
+.pq-menu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+.pq-title { margin: 0; font: 800 58px/1.05 'Fraunces', serif; color: var(--papel); text-shadow: 3px 3px 0 var(--traco); overflow-wrap: anywhere; }
+.pq-menu-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; width: 240px; max-width: 100%; }
+
+/* Palco */
+.pq-stage { position: absolute; inset: 0; cursor: pointer; }
+.pq-bgs, .pq-bg { position: absolute; inset: 0; }
+.pq-bg { background: center / cover no-repeat; }
+.pq-bg[data-tr="dissolve"] { animation: pq-fade var(--d) ease both; }
+.pq-bg[data-tr="slide-left"] { animation: pq-slidel var(--d) ease both; }
+.pq-bg[data-tr="slide-right"] { animation: pq-slider var(--d) ease both; }
+.pq-sprites { position: absolute; inset: 0; pointer-events: none; }
+.pq-sprite { position: absolute; transform: translateX(-50%); height: calc(78% * var(--s, 1)); display: flex; align-items: flex-end; }
+.pq-sprite img { height: 100%; width: auto; max-width: none; object-fit: contain; }
+.pq-ghost { height: 100%; aspect-ratio: 1 / 2.4; border: 3px solid var(--traco); border-bottom: none; border-radius: 12px 12px 0 0;
+  display: flex; align-items: center; justify-content: center; font: 700 20px 'DM Sans', sans-serif; }
+.pq-top { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
+
+/* Caixa de texto */
+.pq-box { position: absolute; left: 3%; right: 3%; bottom: 4%; min-height: 26%; padding: 24px 24px 30px; display: flex; gap: 14px; align-items: flex-start;
+  background: var(--papel); color: var(--tinta); border: 2.5px solid var(--traco); box-shadow: 5px 5px 0 var(--traco); border-radius: 12px;
+  font: 500 21px/1.5 'Fraunces', serif; cursor: pointer; }
+.pq-box[data-waiting="true"] { cursor: default; }
+.pq-text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pq-tag { position: absolute; top: -17px; left: 18px; padding: 3px 16px; border: 2.5px solid var(--traco); border-radius: 99px;
+  background: var(--papel); color: var(--tinta); font: 800 17px 'Fraunces', serif; }
+.pq-portrait { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 2.5px solid var(--traco); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; font: 800 28px 'DM Sans', sans-serif; color: var(--tinta); }
+.pq-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.pq-hint { position: absolute; right: 14px; bottom: 8px; font: 13px 'DM Sans', sans-serif; opacity: .7; }
+
+/* Escolhas */
+.pq-choices { position: absolute; left: 0; right: 0; top: 0; bottom: 32%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 0 16%; cursor: default; }
+.pq-choice { width: 100%; display: flex; align-items: center; text-align: left; padding: 14px 18px; font: 700 19px 'Fraunces', serif; }
+.pq-num { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-right: 12px;
+  border: 2px solid var(--traco); border-radius: 50%; background: var(--destaque); font: 800 14px 'DM Sans', sans-serif; }
+
+/* Efeitos de tela e transições */
+.pq-black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity var(--fxd, 0s); }
+.pq-black.on { opacity: 1; }
+.pq-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: pq-flash var(--fxd) ease-out both; }
+.pq-shake { animation: pq-shake var(--fxd) linear; }
+.pq-curtain { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.pq-curtain.on { animation: pq-curtain var(--d) ease-in-out both; }
+.pq-curtain.on[data-kind="wipe-left"] { animation-name: pq-wipel; }
+.pq-curtain.on[data-kind="wipe-right"] { animation-name: pq-wiper; }
+@keyframes pq-fade { from { opacity: 0; } }
+@keyframes pq-slidel { from { transform: translateX(100%); } }
+@keyframes pq-slider { from { transform: translateX(-100%); } }
+@keyframes pq-flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pq-shake { 20% { transform: translate(-1.2%, .6%); } 40% { transform: translate(1.2%, -.6%); } 60% { transform: translate(-.8%, -.4%); } 80% { transform: translate(.8%, .4%); } }
+@keyframes pq-curtain { 0%, 100% { opacity: 0; } 40%, 60% { opacity: 1; } }
+@keyframes pq-wipel { 0% { opacity: 1; transform: translateX(100%); } 40%, 60% { opacity: 1; transform: none; } 100% { opacity: 1; transform: translateX(-100%); } }
+@keyframes pq-wiper { 0% { opacity: 1; transform: translateX(-100%); } 40%, 60% { opacity: 1; transform: none; } 100% { opacity: 1; transform: translateX(100%); } }
+
+/* Retrato (celular em pé) */
+@container palco (max-aspect-ratio: 1 / 1) {
+  .pq-title { font-size: 40px; }
+  .pq-sprite { height: calc(50% * var(--s, 1)); }
+  .pq-box { bottom: 3%; min-height: 20%; padding: 22px 16px 30px; font-size: 17px; }
+  .pq-tag { font-size: 15px; }
+  .pq-portrait { width: 52px; height: 52px; font-size: 20px; }
+  .pq-choices { bottom: 28%; padding: 0 8%; }
+  .pq-choice { padding: 12px 14px; font-size: 16px; }
+}
+/* Telas pequenas (celular deitado) */
+@container palco (max-height: 420px) {
+  .pq-box { padding: 16px 16px 24px; font-size: 16px; min-height: 0; }
+  .pq-portrait { width: 48px; height: 48px; }
+  .pq-choice { min-height: 40px; padding: 8px 12px; font-size: 15px; }
+  .pq-title { font-size: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { .pq-shake { animation: none; } }
+.pq .pq-stage:focus { outline: none; }
