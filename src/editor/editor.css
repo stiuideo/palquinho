@@ -239,3 +239,9 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-
 .play-vars { width: 240px; flex: none; align-self: flex-start; padding: 12px; background: var(--tinta); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .play-vars div { display: flex; justify-content: space-between; gap: 8px; }
 .play-bar .mini[aria-pressed="true"] { background: var(--mostarda); }
+.export-opts { display: flex; gap: 12px; }
+.export-opt { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 12px; font: inherit; color: inherit; cursor: pointer;
+  background: var(--papel); border: 2px solid var(--tinta); border-radius: 8px; }
+.export-opt b { font: 800 17px 'Bricolage Grotesque', sans-serif; }
+.export-opt[aria-pressed="true"] { background: var(--mostarda); box-shadow: 3px 3px 0 var(--tinta); }
+.export-opt .hint { font-size: 13px; margin-top: auto; }

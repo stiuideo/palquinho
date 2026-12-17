@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ExportDialog, prepareExport } from './export/ExportDialog';
 import { closeProject, newProject, openProject, redo, saveProject, saveProjectAs, startPlay, undo } from './actions';
 import { useEditor } from './store';
 
@@ -8,6 +9,7 @@ export function TopBar() {
   const dirty = useEditor((s) => s.dirty);
   const start = useEditor((s) => s.project?.start ?? '');
   const canUndo = useEditor((s) => s.canUndo);
+  const [exporting, setExporting] = useState(false);
   const canRedo = useEditor((s) => s.canRedo);
   const [menu, setMenu] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -49,6 +51,8 @@ export function TopBar() {
       <button className="mini" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled={!canUndo} onMouseDown={(e) => e.preventDefault()} onClick={undo}>↶ Desfazer</button>
       <button className="mini" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled={!canRedo} onMouseDown={(e) => e.preventDefault()} onClick={redo}>↷ Refazer</button>
       <button className="mini" style={{ fontSize: 14, padding: '5px 12px', ['--bg' as string]: 'var(--salvia)' }} onClick={() => startPlay(start)}>▶ Jogar</button>
+      <button className="mini" style={{ fontSize: 14, padding: '5px 12px' }} onClick={() => void prepareExport().then((ok) => ok && setExporting(true))}>⇩ Exportar</button>
+      {exporting && <ExportDialog onClose={() => setExporting(false)} />}
       <span style={{ fontWeight: 700 }} data-testid="project-name">{name}</span>
       <span className="chip" data-testid="save-state" style={{ fontSize: 12, ['--bg' as string]: dirty ? '#F2D88E' : '#DCEBDD' }}>
         {dirty ? '● alterações não salvas' : 'salvo'}
