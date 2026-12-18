@@ -55,6 +55,11 @@ jobs:
         run: |
           # Tags com hífen (ex.: v0.1.0-teste.1) viram pré-versão.
           pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
+          # Se a Release já foi criada pela página do GitHub, só anexa o instalador.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "release/Palquinho Setup.exe" --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" "release/Palquinho Setup.exe" $pre \
             --title "Palquinho $GITHUB_REF_NAME" \
             --notes "Baixe o Palquinho Setup.exe abaixo. O instalador não é assinado: na primeira vez, o Windows mostra um aviso; clique em Mais informações e depois em Executar assim mesmo."
