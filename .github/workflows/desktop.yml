@@ -22,8 +22,8 @@ jobs:
     permissions:
       contents: write # só usado para publicar a Release quando há tag
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
           cache: npm
@@ -37,12 +37,12 @@ jobs:
         run: npx playwright test -c e2e-electron/playwright.config.ts
         env:
           PALQUINHO_EXE: ${{ github.workspace }}\release\win-unpacked\Palquinho.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: resultados-dos-testes
           path: test-results/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Palquinho Setup
           path: release/Palquinho Setup.exe
