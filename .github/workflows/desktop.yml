@@ -1,0 +1,53 @@
+# App de desktop (Windows): monta o instalador "Palquinho Setup.exe" numa máquina Windows,
+# testa o programa empacotado e guarda o instalador.
+# Ao criar uma tag v* (ex.: v0.1.0), publica o instalador na página de Releases.
+name: Instalador Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write # só usado para publicar a Release quando há tag
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - name: Montar o instalador
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false' # sem assinatura digital
+      - name: Testar o programa empacotado
+        run: npx playwright test -c e2e-electron/playwright.config.ts
+        env:
+          PALQUINHO_EXE: ${{ github.workspace }}\release\win-unpacked\Palquinho.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Palquinho Setup
+          path: release/Palquinho Setup.exe
+          if-no-files-found: error
+      - name: Publicar na página de Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "release/Palquinho Setup.exe" \
+            --title "Palquinho $GITHUB_REF_NAME" \
+            --notes "Baixe o Palquinho Setup.exe abaixo. O instalador não é assinado: na primeira vez, o Windows mostra um aviso; clique em Mais informações e depois em Executar assim mesmo."

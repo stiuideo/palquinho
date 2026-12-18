@@ -8,18 +8,17 @@
     "dev": "npm run build:player && vite",
     "build": "npm run build:player && tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
-    "typecheck": "npm run build:player && tsc --noEmit",
+    "typecheck": "npm run build:player && tsc --noEmit && tsc -p electron/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
-    "build:player": "vite build --config vite.player.config.ts"
+    "build:player": "vite build --config vite.player.config.ts",
+    "build:electron": "tsc -p electron/tsconfig.json",
+    "dist:win": "npm run build && npm run build:electron && electron-builder --win --publish never",
+    "test:desktop": "npm run build && npm run build:electron && playwright test -c e2e-electron/playwright.config.ts"
   },
   "engines": {
     "node": ">=22"
-  },
-  "dependencies": {
-    "react": "19.2.9",
-    "react-dom": "19.2.9"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
@@ -28,6 +27,8 @@
     "@vitejs/plugin-react": "6.3.0",
     "electron": "45.6.0",
     "electron-builder": "26.18.1",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.2"
@@ -47,5 +48,44 @@
     "@electron/get@^5": "5.1.0",
     "sax@^1": "1.6.1",
     "brace-expansion@^5": "5.1.2"
+  },
+  "main": "dist-electron/main.cjs",
+  "author": "stiuideo",
+  "build": {
+    "appId": "io.github.stiuideo.palquinho",
+    "productName": "Palquinho",
+    "copyright": "stiuideo",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Palquinho Setup.${ext}",
+      "shortcutName": "Palquinho",
+      "createDesktopShortcut": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    }
   }
 }

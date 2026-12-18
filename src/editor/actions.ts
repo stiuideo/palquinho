@@ -3,7 +3,8 @@
 
 import { createBlankProject } from '../shared/util';
 import { createProjectFolder, describeError, FolderError, openFolderHandle, openProjectFolder, saveProjectAs as copyToFolder, type ProjectFolder } from './folder';
-import { ensurePermission, forgetRecent, rememberRecent, type Recent } from './recents';
+import { closeDesktopWindow } from './host/desktop';
+import { ensurePermission, forgetRecent, recentHandle, rememberRecent, type Recent } from './recents';
 import { drafts, errorLines, flushScript } from './scene/scriptSession';
 import { editor } from './store';
 import { ask, notify } from './ui/feedback';
@@ -62,13 +63,19 @@ export const openProject = async () => {
 export const openRecent = async (r: Recent) => {
   if (!(await canLeave())) return;
   await run(async () => {
-    if (!(await ensurePermission(r.handle))) throw new FolderError(`Sem permissão para usar a pasta "${r.name}". Tente de novo e permita o acesso.`);
+    const handle = await recentHandle(r);
+    const gone = () => new FolderError(`A pasta "${r.name}" não foi encontrada (foi movida ou apagada). Ela saiu da lista de recentes.`);
+    if (!handle) {
+      await forgetRecent(r);
+      throw gone();
+    }
+    if (!(await ensurePermission(handle))) throw new FolderError(`Sem permissão para usar a pasta "${r.name}". Tente de novo e permita o acesso.`);
     try {
-      opened(await openFolderHandle(r.handle));
+      opened(await openFolderHandle(handle));
     } catch (e) {
       if (e instanceof DOMException && e.name === 'NotFoundError') {
         await forgetRecent(r);
-        throw new FolderError(`A pasta "${r.name}" não foi encontrada (foi movida ou apagada). Ela saiu da lista de recentes.`);
+        throw gone();
       }
       throw e;
     }
@@ -123,4 +130,9 @@ export const redo = () => step('redo');
 export function startPlay(from: string) {
   flush('o jogo roda sem essas linhas.');
   editor.setPlay({ from });
+}
+
+/** Desktop: a pessoa fechou a janela com alterações. Pergunta e, se for o caso, fecha. */
+export async function confirmCloseWindow() {
+  if (await canLeave()) closeDesktopWindow();
 }

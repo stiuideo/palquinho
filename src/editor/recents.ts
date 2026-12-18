@@ -3,8 +3,10 @@
 // No Electron isto vira uma lista de caminhos.
 
 import { useSyncExternalStore } from 'react';
+import { desktopPathOf, reopenDesktopFolder } from './host/desktop';
 
-export interface Recent { name: string; projectName: string; openedAt: number; handle: FileSystemDirectoryHandle }
+/** No navegador guardamos a "chave" da pasta (handle); no desktop, o caminho (desktopPath). */
+export interface Recent { name: string; projectName: string; openedAt: number; handle?: FileSystemDirectoryHandle; desktopPath?: string }
 export const RECENTS_LIMIT = 5;
 
 const DB = 'palquinho';
@@ -42,9 +44,22 @@ async function store(l: Recent[]) {
 
 /** Põe a pasta no topo da lista (sem repetir a mesma pasta). */
 export async function rememberRecent(handle: FileSystemDirectoryHandle, projectName: string) {
+  const desktopPath = desktopPathOf(handle);
+  const same = async (r: Recent) => desktopPath !== null
+    ? r.desktopPath?.toLowerCase() === desktopPath.toLowerCase()
+    : !!r.handle && (await r.handle.isSameEntry(handle).catch(() => false));
   const rest: Recent[] = [];
-  for (const r of list) if (!(await r.handle.isSameEntry(handle).catch(() => false))) rest.push(r);
-  await store([{ name: handle.name, projectName, openedAt: Date.now(), handle }, ...rest].slice(0, RECENTS_LIMIT));
+  for (const r of list) if (!(await same(r))) rest.push(r);
+  const item: Recent = desktopPath !== null
+    ? { name: handle.name, projectName, openedAt: Date.now(), desktopPath }
+    : { name: handle.name, projectName, openedAt: Date.now(), handle };
+  await store([item, ...rest].slice(0, RECENTS_LIMIT));
+}
+
+/** A pasta de um recente, ou null se ela não existe mais. */
+export async function recentHandle(r: Recent): Promise<FileSystemDirectoryHandle | null> {
+  if (r.desktopPath) return reopenDesktopFolder(r.desktopPath);
+  return r.handle ?? null;
 }
 export const forgetRecent = (r: Recent) => store(list.filter((x) => x !== r));
 
