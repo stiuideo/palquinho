@@ -38,6 +38,11 @@ jobs:
         env:
           PALQUINHO_EXE: ${{ github.workspace }}\release\win-unpacked\Palquinho.exe
       - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultados-dos-testes
+          path: test-results/
+      - uses: actions/upload-artifact@v4
         with:
           name: Palquinho Setup
           path: release/Palquinho Setup.exe

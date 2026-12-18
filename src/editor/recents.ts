@@ -34,8 +34,13 @@ let list: Recent[] = [];
 const listeners = new Set<() => void>();
 const publish = (l: Recent[]) => { list = l; listeners.forEach((f) => f()); };
 
-export async function loadRecents() {
-  try { publish(((await tx('readonly', (s) => s.get(KEY))) as Recent[] | undefined) ?? []); } catch { publish([]); }
+let loading: Promise<void> | null = null;
+/** Lê a lista guardada (uma vez só; quem muda a lista espera esta leitura terminar). */
+export function loadRecents(): Promise<void> {
+  loading ??= (async () => {
+    try { publish(((await tx('readonly', (s) => s.get(KEY))) as Recent[] | undefined) ?? []); } catch { publish([]); }
+  })();
+  return loading;
 }
 async function store(l: Recent[]) {
   publish(l);
@@ -44,6 +49,7 @@ async function store(l: Recent[]) {
 
 /** Põe a pasta no topo da lista (sem repetir a mesma pasta). */
 export async function rememberRecent(handle: FileSystemDirectoryHandle, projectName: string) {
+  await loadRecents();
   const desktopPath = desktopPathOf(handle);
   const same = async (r: Recent) => desktopPath !== null
     ? r.desktopPath?.toLowerCase() === desktopPath.toLowerCase()
@@ -61,7 +67,7 @@ export async function recentHandle(r: Recent): Promise<FileSystemDirectoryHandle
   if (r.desktopPath) return reopenDesktopFolder(r.desktopPath);
   return r.handle ?? null;
 }
-export const forgetRecent = (r: Recent) => store(list.filter((x) => x !== r));
+export const forgetRecent = async (r: Recent) => { await loadRecents(); await store(list.filter((x) => x !== r)); };
 
 export const useRecents = () => useSyncExternalStore((f) => { listeners.add(f); return () => void listeners.delete(f); }, () => list);
 
