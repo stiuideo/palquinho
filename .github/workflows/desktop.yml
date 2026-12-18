@@ -53,6 +53,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "release/Palquinho Setup.exe" \
+          # Tags com hífen (ex.: v0.1.0-teste.1) viram pré-versão.
+          pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" "release/Palquinho Setup.exe" $pre \
             --title "Palquinho $GITHUB_REF_NAME" \
             --notes "Baixe o Palquinho Setup.exe abaixo. O instalador não é assinado: na primeira vez, o Windows mostra um aviso; clique em Mais informações e depois em Executar assim mesmo."
